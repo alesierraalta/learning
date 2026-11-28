@@ -95,6 +95,19 @@ async function firstHistorial(studio, topic) {
   }
 }
 
+/** The task's own view of itself, asked until it says `state`: the page's agreement, never a sleep. */
+async function waitForTaskState(studio, state, topic = "redes") {
+  const deadline = Date.now() + 10000;
+  let seen;
+  while (Date.now() < deadline) {
+    const views = await (await fetch(`${studio.url}api/tareas`)).json();
+    seen = views.tareas?.find((view) => view.topic === topic)?.state;
+    if (seen === state) return seen;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  return seen;
+}
+
 const SUBMITTED = {
   type: "learning:submitted", kind: "mini-quiz", topic: "redes", part: "p1", score: "1/2",
   results: [
@@ -136,6 +149,24 @@ test("a reader submission shows a working task with its transcript, dialog and b
   await page.waitForFunction(() => document.querySelector('.task-card[data-task="redes"]')?.dataset.state === "done", null, { timeout: 10000 });
   assert.match(await card.locator(".task-transcript").innerText(), /elegiste Universitario\./);
   assert.equal(await card.locator(".ask-card").count(), 0, "answering closes the task dialog");
+});
+
+// A page that meets a task already at its dialog is a page that missed the turn's own frames: the
+// text the tutor wrote and the row it wrote before asking went out before this page existed (#458).
+test("a task met in the middle of its turn still shows what it already wrote", { skip: browser ? false : "playwright not installed" }, async (t) => {
+  const { studio, page } = await pageAt(t);
+  await submitQuestion(page, "pregunta a mitad del turno");
+  // «asking» is the task's own word that its question is out, and the question is emitted after the
+  // text and the write row: the page below attaches to the stream after all three were sent.
+  assert.equal(await waitForTaskState(studio, "asking"), "asking", "the task's own state says its turn is already at its dialog");
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator(".tasks-pill").click();
+
+  const card = page.locator('.task-card[data-task="redes"]');
+  await card.waitFor({ timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('.task-card[data-task="redes"] .task-transcript')?.textContent.includes("Hola,"), null, { timeout: 5000 });
+  assert.match(await card.locator(".task-transcript").innerText(), /Escribiendo/, "the row it wrote before asking is read by a page that was not there");
+  assert.equal(await card.locator(".ask-card").count(), 1, "the dialog it is holding is still the one to answer");
 });
 
 test("aborting a task marks it failed without touching the main chat", { skip: browser ? false : "playwright not installed" }, async (t) => {

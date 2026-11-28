@@ -501,6 +501,12 @@ type Session = {
   toolArgs: Map<string, unknown>;
   dialogs: Map<string, Json>;
   transcript: ChatMessage[];
+  /**
+   * The turn in flight, as a page that arrives in the middle of it would have seen it: the tutor's
+   * text so far and its tool rows. `history` only carries finished messages, so a stream that opens
+   * after `assistant_delta` and `tool` were emitted has no other way to catch up (#458).
+   */
+  live: { id: string; text: string; tools: Json[] };
   interrupted: InterruptedTurn | null;
   /** The file a deploy reads; each session also has its own entry in the busy directory. */
   busyMarker: string;
@@ -1036,6 +1042,7 @@ export async function startStudio(options: StudioOptions = {}): Promise<Studio> 
       toolArgs: new Map(),
       dialogs: new Map(),
       transcript: [],
+      live: { id: "", text: "", tools: [] },
       interrupted: null,
       busyMarker,
       conversationFile: file,
@@ -1172,12 +1179,17 @@ export async function startStudio(options: StudioOptions = {}): Promise<Studio> 
             if (session.kind === "task") { session.activity = text.slice(0, 80); changed(); }
           }
         }
-        if (isRecord(message) && message.role === "assistant") session.assistantId = `a${++session.assistantSeq}`;
+        if (isRecord(message) && message.role === "assistant") {
+          session.assistantId = `a${++session.assistantSeq}`;
+          session.live.id = session.assistantId;
+          session.live.text = "";
+        }
         return;
       }
       case "message_update": {
         const ev = record.assistantMessageEvent;
         if (isRecord(ev) && ev.type === "text_delta" && typeof ev.delta === "string") {
+          session.live.text += ev.delta;
           session.emit("assistant_delta", { id: session.assistantId, delta: ev.delta });
         }
         return;
@@ -1193,6 +1205,8 @@ export async function startStudio(options: StudioOptions = {}): Promise<Studio> 
           // studio rewrote a single link.
           if (raw && session.turn) session.turn.timing.addOutput(raw.length);
           if (text) session.emit("assistant_end", { id: session.assistantId, text });
+          // The text is history now: the live view stops carrying it once the message is finished.
+          session.live.text = "";
           if (session.agy && text) session.agyTurns.push({ role: "assistant", text });
           if (text) {
             const tutorMessage: ChatMessage = { role: "assistant", text };
@@ -1216,7 +1230,9 @@ export async function startStudio(options: StudioOptions = {}): Promise<Studio> 
         const topic = toolTopic(name, record.args, root);
         const label = toolLabel(name, record.args);
         if (session.kind === "task") { session.activity = label; changed(); }
-        session.emit("tool", { phase: "start", chat: chatId(), id: record.toolCallId, name: record.toolName, label, ok: true, ...(note === null ? {} : { note }), ...(topic === null ? {} : { topic }) });
+        const row = { phase: "start", chat: chatId(), id: record.toolCallId, name: record.toolName, label, ok: true, ...(note === null ? {} : { note }), ...(topic === null ? {} : { topic }) };
+        session.live.tools.push(row);
+        session.emit("tool", row);
         return;
       }
       case "tool_execution_end": {
@@ -1262,7 +1278,9 @@ export async function startStudio(options: StudioOptions = {}): Promise<Studio> 
           // The topic is born inside the course the request named, before anything else is delivered.
           if (started.materia) unirAMateria(started.materia, topic);
         }
-        session.emit("tool", { phase: "end", chat: chatId(), id: record.toolCallId, name: record.toolName, label: toolLabel(name, args), ok: !record.isError, ...(note === null ? {} : { note }), ...(topic === null ? {} : { topic }) });
+        const row = { phase: "end", chat: chatId(), id: record.toolCallId, name: record.toolName, label: toolLabel(name, args), ok: !record.isError, ...(note === null ? {} : { note }), ...(topic === null ? {} : { topic }) };
+        session.live.tools.push(row);
+        session.emit("tool", row);
         return;
       }
       case "extension_ui_request": {
@@ -1738,6 +1756,8 @@ export async function startStudio(options: StudioOptions = {}): Promise<Studio> 
     const ended = session.turn;
     session.turn = null;
     session.interrupted = null;
+    // The live view belongs to the turn that just ended: nothing of it is replayed to a later page.
+    session.live = { id: "", text: "", tools: [] };
     busyTracker.clear(session.id);
     ended.lock?.release();
     if (ended.lockPromise) void ended.lockPromise.then((ticket) => ticket.release());
@@ -3249,6 +3269,11 @@ ${scripts}
     frame("historial", shown);
     frame("estado", session.state());
     for (const dialog of session.dialogs.values()) frame("dialog", dialog);
+    // A page that meets a turn already in flight gets the turn as it stands — the tutor's text so
+    // far and the tool rows it already wrote — because those frames went out before this stream
+    // existed and `historial`, which only holds finished messages, cannot bring them back (#458).
+    if (session.live.text) frame("assistant_delta", { id: session.live.id, delta: session.live.text });
+    for (const row of session.live.tools) frame("tool", row);
     frame("tareas", { tareas: taskViews() });
     if (!res.destroyed) {
       let group = taskClients.get(session.id);
