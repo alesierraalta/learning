@@ -3285,7 +3285,8 @@
   let chats = { activo: "", chats: [] };
   let chatRevision = 0;
   const chatHeading = h("strong", {}, "Chats");
-  const chatList = h("div", { class: "chat-list", "aria-label": "Conversaciones" });
+  // `group`, not a bare div: a name on an element with no role is a name nothing reads.
+  const chatList = h("div", { class: "chat-list", role: "group", "aria-label": "Conversaciones" });
   const relativeUse = (time) => {
     const minutes = Math.max(0, Math.floor((Date.now() - time) / 60000));
     if (minutes < 1) return "Ahora";

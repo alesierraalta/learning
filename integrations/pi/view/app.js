@@ -489,7 +489,11 @@
           textInput = thought.querySelector("textarea");
           if (globalThis.lkCodeField?.isCode(question)) globalThis.lkCodeField.enhance(textInput);
         }
+        // The three radios answer one question, so the question names the group:
+        // a bare span beside them left the group unnamed for a screen reader.
         const confidence = element("div", undefined, "confidence");
+        confidence.setAttribute("role", "radiogroup");
+        confidence.setAttribute("aria-label", "¿Qué tan seguro estás?");
         confidence.append(element("span", "¿Qué tan seguro estás?"));
         const sure = Object.entries(CONFIDENCE).map(([value, text]) => {
           const label = element("label");
@@ -1140,6 +1144,12 @@
       else if (item.written) row.append(link(item.title || item.id, data.topicBase + encodeURIComponent(item.id)));
       else row.append(element("span", `${item.title || item.id} — pendiente`, "muted"));
       list.append(row);
+    }
+    // An empty catalogue says so: a title over an empty list reads as a page that failed.
+    if (!list.children.length) {
+      list.append(element("li", data.kind === "index"
+        ? "Todavía no hay temas: escribe el primero en el estudio."
+        : "Este tema todavía no tiene partes escritas.", "muted"));
     }
     app.append(list);
     if (data.hasDiagnosis) app.append(link("Diagnóstico", data.topicBase + "quiz"));

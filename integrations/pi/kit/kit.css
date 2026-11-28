@@ -329,7 +329,10 @@ button:disabled { opacity: .35; background: transparent; color: var(--ink); curs
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 textarea { border: 1px solid var(--ink); border-radius: 0; padding: 10px 12px; background: var(--paper); color: var(--ink); font-family: var(--mono); font-size: 14px; line-height: 1.5; }
 input, select { accent-color: var(--accent); }
-select { padding: 6px 8px; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font-size: 14px; }
+/* A native select names its own ground and ink, options included: Windows draws the
+   drop-down itself and would otherwise paint one in the system's colours. */
+select { padding: 6px 8px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font-size: 14px; }
+select option { background: var(--paper); color: var(--ink); }
 main label { font-size: 14px; }
 /* Sin cajas: los componentes del kit se vuelven párrafos con filete. */
 lk-callout, lk-callout[type] { margin: 28px 0; padding: 0 0 0 18px; border: 0; border-left: 3px solid var(--accent); border-radius: 0; background: none; }
@@ -467,7 +470,7 @@ textarea.lk-code { font-family: var(--mono); font-size: 15px; line-height: 1.55;
 lk-scene { display: block; margin: 30px 0; }
 lk-scene>.lk-title { display: block; margin-bottom: 12px; }
 lk-scene figure { margin: 0; }
-.lk-scene-stage { max-width: min(100%, var(--lk-vb, 100%)); margin-inline: auto; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; container-type: inline-size; }
+.lk-scene-stage { max-width: min(100%, var(--lk-vb, 100%)); margin-inline: auto; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding-bottom: 4px; container-type: inline-size; }
 .lk-scene-stage svg { display: block; width: 100%; height: auto; }
 .lk-scene-caption { margin: 12px 0 0; font-size: .8rem; line-height: 1.55; color: var(--muted); }
 /* La escena conserva su escala y hace scroll cuando no cabe. Se mide el hueco que
@@ -488,7 +491,7 @@ lk-scene figure { margin: 0; }
    island: it follows the reader's light or dark choice. */
 lk-figure { display: block; margin: 30px 0; }
 lk-figure figure { margin: 0; }
-.lk-figure-stage { max-width: min(100%, var(--lk-vb, 100%)); margin-inline: auto; overflow-x: auto; overflow-y: hidden; }
+.lk-figure-stage { max-width: min(100%, var(--lk-vb, 100%)); margin-inline: auto; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
 .lk-figure-stage svg { display: block; width: 100%; height: auto; }
 
 lk-video { margin:28px 0; padding:24px; border:1px solid var(--hair); background:var(--paper); }
