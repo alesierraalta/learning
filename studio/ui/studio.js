@@ -938,9 +938,11 @@
         save.disabled = true;
         refreshStatus();
         let at = "tutor";
+        let tutorSaved = false;
         try {
           if (agent.value() !== tutor.agente || modelSelect.value !== tutor.modelo || thinking.value() !== tutor.pensamiento) {
             await post("api/tutor", { ...tutor, agente: agent.value(), modelo: modelSelect.value, pensamiento: thinking.value() });
+            tutorSaved = true;
           }
           at = "aspectos";
           await post("api/preferences", data);
@@ -953,9 +955,14 @@
           saving = false;
           save.disabled = false;
           // The page stays exactly as it was: one sentence, beside the block that failed, and retry.
-          showError(at === "tutor" ? tutorSection : aspectsSection,
-            at === "tutor" ? `No se guardó el tutor: ${error.message}. Lo demás sigue como estaba.` : `No se guardaron los niveles: ${error.message}. Nada cambió.`,
-            saveAll);
+          // La frase dice lo que de verdad pasó: si el tutor ya se guardó, no puede afirmar
+          // que nada cambió; dice qué quedó y qué falta.
+          const message = at === "tutor"
+            ? `No se guardó el tutor: ${error.message}. Lo demás sigue como estaba.`
+            : tutorSaved
+              ? `Se guardó el tutor; los niveles no: ${error.message}. Reintenta para guardarlos.`
+              : `No se guardaron los niveles: ${error.message}. Nada cambió.`;
+          showError(at === "tutor" ? tutorSection : aspectsSection, message, saveAll);
           refreshStatus();
         }
       };
@@ -3573,7 +3580,9 @@
   function closeSheet() {
     const body = sheetBody;
     if (body === null) return;
-    const host = body === "tasks" ? tasksPanel : drawer;
+    // El foco puede estar en el splitter, que es el borde de la hoja y no de un cuerpo:
+    // el alcance es la hoja entera, o cerrar con el teclado dejaría el foco en un nodo oculto.
+    const host = document.getElementById("panel") ?? (body === "tasks" ? tasksPanel : drawer);
     const hadFocus = host.contains(document.activeElement);
     sheetBody = null;
     document.body.classList.remove("drawer-open", "tasks-open");

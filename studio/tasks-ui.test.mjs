@@ -265,5 +265,8 @@ test("the conversation and the tasks are one sheet, switched by the one control"
   // One key closes the same sheet, whichever body was showing, and hands focus to the switch.
   await page.keyboard.press("Escape");
   assert.equal(await page.evaluate(() => document.body.classList.contains("drawer-open") || document.body.classList.contains("tasks-open")), false, "Escape closes the sheet");
-  assert.equal(await page.locator("#panel").isVisible(), false);
+  // La hoja mantiene visibility durante 280 ms de transición: se espera a que se oculte
+  // en lugar de leer isVisible() en el mismo tick, que era una carrera.
+  await page.locator("#panel").waitFor({ state: "hidden", timeout: 3000 });
+  assert.equal(await page.locator("#panel").isVisible(), false, "Escape hides the sheet once its transition ends");
 });
