@@ -550,13 +550,14 @@ input[type=range]::-moz-range-thumb{ width:24px; height:24px; border:1px solid v
   <p>
     Tablero leído de <code>design/system.md</code> (sincronización del 2026-11-29, encargo T1 de
     <code>odd/tasks/estudio-coherencia.md</code>). Ni una hoja de estilo fue tocada. Todo lo que aquí
-    se ve —cada hex, cada tamaño, cada radio— existe en ese documento; los contrastes y las cuentas
-    se calculan en esta página, no se copian.
+    se ve —cada hex, cada tamaño, cada radio— existe en ese documento. Los contrastes de cada muestra,
+    las celdas de «Las copias» y los ticks de la escala se calculan aquí; las cifras del encabezado son
+    las del documento en la fecha de sincronización.
   </p>
 </footer>
 
 <noscript>
-  <p class="ft">Sin JavaScript se ve la prosa; la paleta, las copias y la escala se calculan en el navegador.</p>
+  <p class="ft">Sin JavaScript se ve solo la prosa: la paleta, «Las copias», la escala y los componentes se dibujan con el script y no aparecen.</p>
 </noscript>
 
 <script>
@@ -712,7 +713,8 @@ input[type=range]::-moz-range-thumb{ width:24px; height:24px; border:1px solid v
       ["--lk-ln-bad", "#b3263b", "rojo apagado"],
       ["--lk-cs-bad", "#DD4A68", ""],
       ["--lk-ts-bad", "#DD4A68", ""],
-      ["--lk-gd-red", "#DD4A68 / #B3263B", "dos rojos"]
+      ["--lk-gd-red", "#DD4A68", ""],
+      ["--lk-gd-wrong", "#B3263B", "dos rojos"]
     ]],
     ["ámbar", "--amber", "#8A6B3F", [
       ["--amber", "#d97706", "ámbar ajeno"],
@@ -928,7 +930,7 @@ input[type=range]::-moz-range-thumb{ width:24px; height:24px; border:1px solid v
     ]);
 
     var screen = h("div", {
-      "class": "screen", role: "group", "aria-label": "Especímenes de componentes, inerte"
+      "class": "screen", role: "group", inert: "", "aria-label": "Especímenes de componentes, sin conexión"
     }, [topbar, bodyEl]);
 
     return h("article", { "class": "panel", "data-theme": theme }, [

@@ -17,7 +17,7 @@ Synced 2026-11-29 from 8 stylesheets (4,088 lines). No source was edited: every 
 
 The previous document listed 60 tokens across three stylesheets. The product now declares **168 distinct token names** in 8 stylesheets (386 declarations). Three things drifted, and each is a fact of the sources, not a proposal:
 
-1. **Five rich-piece families were never documented**: `--lk-stage-*` (17), `--lk-ln-*` (22), `--lk-cs-*` (21), `--lk-ts-*` (25) and `--lk-gd-*` (17) — 102 declarations that re-declare the product's palette privately, once per module.
+1. **Five rich-piece families were never documented**: `--lk-stage-*` (13), `--lk-ln-*` (22), `--lk-cs-*` (21), `--lk-ts-*` (25), `--lk-gd-*` (17) — 98 declarations that re-declare the product's palette privately, once per module.
 2. **Two documented values moved**: `--muted` is now `rgba(15, 46, 61, .70)` (`studio/ui/studio.css:8`) and `--accent` is now `var(--blue)` (`:30`), not the literal `#004276`.
 3. **The Studio grew a plane and column layer**: `--col-tasks`, `--col-chat`, `--plane-page`, `--plane-rail`, `--plane-frame` (`studio/ui/studio.css:1383-1397`), none of them in the old document.
 
@@ -95,9 +95,9 @@ The line numbers in this document are current for the commit that carries it. A 
 | `--ctl` | `40px` | `studio/ui/studio.css:29` | root |
 | `--drawer` | `520px` | `studio/ui/studio.css:35` | root |
 | `--topbar` | `64px` | `studio/ui/studio.css:36` | root |
-| `--drawer` | `100vw` | `studio/ui/studio.css:739` | root |
-| `--topbar` | `54px` | `studio/ui/studio.css:739` | root |
-| `--ctl` | `44px` | `studio/ui/studio.css:1065` | root |
+| `--drawer` | `100vw` | `studio/ui/studio.css:739` | media: (max-width: 720px) :root |
+| `--topbar` | `54px` | `studio/ui/studio.css:739` | media: (max-width: 720px) :root |
+| `--ctl` | `44px` | `studio/ui/studio.css:1065` | media: (pointer: coarse) :root |
 | `--col-tasks` | `clamp(240px, 22vw, 312px)` | `studio/ui/studio.css:1383` | body.reader-columns |
 | `--col-chat` | `clamp(320px, 28vw, 392px)` | `studio/ui/studio.css:1384` | body.reader-columns |
 
@@ -130,7 +130,7 @@ The line numbers in this document are current for the commit that carries it. A 
 
 | Token | Value | Source | Declared in |
 | --- | --- | --- | --- |
-| `--ctl` | `44px` | `integrations/pi/view/app.css:266` | root |
+| `--ctl` | `44px` | `integrations/pi/view/app.css:266` | media: (pointer: coarse) :root |
 
 ## Rich-piece kit — `integrations/pi/kit/kit.css`
 
@@ -226,7 +226,7 @@ The line numbers in this document are current for the commit that carries it. A 
 | `--c` | `var(--pt-slate)` | `integrations/pi/kit/kit.css:552` | .lk-p [data-tone="slate"] |
 | `--bg` | `var(--pt-slate-bg)` | `integrations/pi/kit/kit.css:552` | .lk-p [data-tone="slate"] |
 | `--line` | `var(--pt-slate-line)` | `integrations/pi/kit/kit.css:552` | .lk-p [data-tone="slate"] |
-| `--line` | `var(--pt-slate)` | `integrations/pi/kit/kit.css:595` | .lk-mgroup[data-state="invalid |
+| `--line` | `var(--pt-slate)` | `integrations/pi/kit/kit.css:595` | .lk-mgroup[data-state="invalid"] .lk-mcells |
 
 ### Type stacks
 
@@ -242,7 +242,7 @@ The line numbers in this document are current for the commit that carries it. A 
 | --- | --- | --- | --- |
 | `--xlogcols` | `2em minmax(0,1fr) minmax(0,1fr) 6.5em` | `integrations/pi/kit/kit.css:776` | .lk-xlog |
 | `--xlogcols` | `2.4em minmax(0,1.1fr) minmax(0,1.1fr) 6.5em minmax(0,2.4fr)` | `integrations/pi/kit/kit.css:794` | .lk-xlog |
-| `--ctl` | `44px` | `integrations/pi/kit/kit.css:839` | root |
+| `--ctl` | `44px` | `integrations/pi/kit/kit.css:839` | media: (pointer: coarse) :root |
 
 ## Stage piece — `integrations/pi/kit/stage.css`
 
@@ -350,7 +350,7 @@ The line numbers in this document are current for the commit that carries it. A 
 | `--lk-ln-lane-w` | `128px` | `integrations/pi/kit/lanes.css:23` | lk-lanes |
 | `--lk-ln-lane-h` | `72px` | `integrations/pi/kit/lanes.css:24` | lk-lanes |
 | `--lk-ln-res-h` | `62px` | `integrations/pi/kit/lanes.css:25` | lk-lanes |
-| `--lk-ln-lane-w` | `96px` | `integrations/pi/kit/lanes.css:337` | lk-lanes |
+| `--lk-ln-lane-w` | `96px` | `integrations/pi/kit/lanes.css:337` | media: (max-width: 700px) lk-lanes |
 
 ### Motion
 
