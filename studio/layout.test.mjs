@@ -1623,19 +1623,21 @@ const coarsePage = async (t, browserRef, url, route, setup) => {
   return page;
 };
 
-test("preferences selects are control-height on a coarse pointer", { skip: browser ? false : "playwright not installed" }, async (t) => {
+test("preferences choices are control-height on a coarse pointer", { skip: browser ? false : "playwright not installed" }, async (t) => {
   const { root, engine } = makeRoot();
   const studio = await startStudio({ root, piCommand: [process.execPath, join(import.meta.dirname, "testdata", "fake-pi.mjs")], enginePath: engine });
   open.push(studio);
   const page = await coarsePage(t, browser, studio.url, "#/preferencias");
+  await page.locator(".preferences-form").waitFor();
   const seen = await page.evaluate(() => ({
-    selects: [...document.querySelectorAll(".preferences-form select")].map((el) => { const r = el.getBoundingClientRect(); return { name: el.name, w: Math.round(r.width), h: Math.round(r.height) }; }),
+    // The three tutor choices, by name, whatever control each one is drawn with.
+    choices: [...document.querySelectorAll(".preferences-form [data-choice]")].map((el) => { const r = el.getBoundingClientRect(); return { name: el.dataset.choice, w: Math.round(r.width), h: Math.round(r.height) }; }),
     overflow: document.documentElement.scrollWidth - innerWidth,
   }));
   console.log(`coarse preferences: ${JSON.stringify(seen)}`);
-  // The three tutor choices, by name: the effort selector is one of them, not an extra.
-  assert.deepEqual(seen.selects.map((sel) => sel.name).sort(), ["agente", "modelo", "pensamiento"]);
-  for (const s of seen.selects) assert.ok(s.h >= 44, `${s.name} select is ${s.h}px tall`);
+  // The effort choice is one of them, not an extra.
+  assert.deepEqual(seen.choices.map((choice) => choice.name).sort(), ["agente", "modelo", "pensamiento"]);
+  for (const choice of seen.choices) assert.ok(choice.h >= 44, `${choice.name} is ${choice.h}px tall`);
   assert.ok(seen.overflow <= 0, `the form overflows by ${seen.overflow}px`);
 });
 

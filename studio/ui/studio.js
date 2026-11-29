@@ -720,7 +720,7 @@
 
   async function preferencesView() {
     setCrumbs([{ text: "Inicio", href: "#/" }, { text: "Configuración" }, { text: "Preferencias" }]);
-    const status = h("p", { role: "status", class: "muted" }, "Cargando…");
+    const status = h("p", { role: "status", class: "preferences-status" }, "Cargando…");
     const page = h("div", { class: "page preferences-page" },
       h("a", { class: "preferences-back", href: "#/" }, "← Volver al inicio"),
       h("header", { class: "preferences-head" }, h("p", { class: "preferences-eyebrow" }, "Tu forma de aprender"), h("h1", {}, "Preferencias"), h("p", { class: "preferences-lead" }, "Elige cómo prefieres que te expliquen."), h("a", { class: "btn small ghost", href: "#/sugerencias" }, "Ver tu feedback")), status);
@@ -728,121 +728,248 @@
     try {
       // The file is what the learner chose; the candidates are what their own
       // answers suggest. The second is offered, never applied on its own.
-      const [data, found, tutor] = await Promise.all([
+      const [data, found, tutor, entorno] = await Promise.all([
         request("api/preferences"),
         request("api/preferences/candidatos").then((r) => r.candidatos ?? []).catch(() => []),
         request("api/tutor"),
+        // Presence and the variable's name, never the key: the page already read this
+        // registry for the API hint, so the providers' block needs no new route.
+        request("api/proveedores").then((r) => r.proveedores ?? []).catch(() => null),
       ]);
       if (!page.isConnected) return;
-      status.textContent = "";
       const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
       const evidence = (e) => `${count(e.respuestas, "respuesta", "respuestas")}, ${count(e.aciertos, "acierto", "aciertos")}`;
-      // Both buttons change the file and then the page follows it.
+      const mistral = entorno?.find((entry) => entry.id === "mistral") ?? null;
+
+      // ---------- one error: a rule, a sentence and the way out, beside the block that failed ----------
+      let errorLine = null;
+      const clearError = () => {
+        errorLine?.parentElement?.classList.remove("has-error");
+        errorLine?.remove();
+        errorLine = null;
+      };
+      const showError = (block, message, retry) => {
+        clearError();
+        errorLine = h("p", { class: "preference-error", role: "alert" },
+          h("span", {}, message),
+          h("button", { class: "btn small ghost", type: "button", onclick: retry }, "Reintentar"));
+        block.classList.add("has-error");
+        block.append(errorLine);
+      };
+
+      // ---------- one closed-choice control for every «pick one» ----------
+      // Radios inside the same `.preference-levels` the aspects already use: the tutor's
+      // agent and thinking level share the family, and the arrow keys come with it.
+      const choices = (name, label, onchange) => {
+        const levels = h("div", { class: "preference-levels", role: "group", "aria-label": label, "data-choice": name });
+        const render = (items) => levels.replaceChildren(...items.map((item) => h("label", {},
+          h("input", { type: "radio", name, value: item.value, checked: item.checked, disabled: item.disabled, onchange: () => { onchange?.(); refreshStatus(); } }),
+          item.label)));
+        // The checked radio is the value the page posts; a control that cannot apply is never checked.
+        const value = () => levels.querySelector("input:checked")?.value ?? "";
+        return { levels, render, value };
+      };
+      let base = null;
+      let saving = false;
+      let justSaved = false;
+
+      const agent = choices("agente", "Quién responde", () => { modelSelect.value = ""; void fillModels(); });
+
+      // ---------- the long list is the one picker: a row that shows the value and opens a menu ----------
+      const MODEL_HINT = "Se listan los modelos del proveedor elegido; ninguno se guarda en el navegador.";
+      const modelSelect = h("select", { name: "modelo", "aria-label": "Modelo" });
+      const modelHint = h("p", { class: "preference-hint" }, MODEL_HINT);
+      const picker = h("span", { class: "picker", "data-choice": "modelo" }, modelSelect);
+      const thinking = choices("pensamiento", "Pensamiento", () => clearError());
+      const thinkingHint = h("p", { class: "preference-hint" }, "El nivel que aplica el proveedor elegido.");
+
+      const showModels = (ids, chosen, { settled = false, unreadable = false } = {}) => {
+        modelSelect.replaceChildren(...[["", "Predeterminado del proveedor"], ...(chosen && !ids.includes(chosen) ? [[chosen, chosen]] : []), ...ids.map((id) => [id, id])]
+          .map(([value, text]) => h("option", { value, selected: value === chosen }, text)));
+        // Nothing to pick is the only reason to disable it; a saved model the catalogue no
+        // longer lists stays choosable, so saving the page never silently drops it.
+        const nothing = settled && ids.length === 0 && !chosen;
+        modelSelect.disabled = nothing;
+        modelHint.textContent = unreadable
+          ? (chosen ? "No se pudo leer la lista de modelos: se conserva el que estaba guardado." : "No se pudo leer la lista de modelos: elige el predeterminado del proveedor.")
+          : nothing
+            ? (agent.value() === "api" && mistral && !mistral.presente ? mistral.aviso : "El proveedor no listó ningún modelo todavía.")
+            : MODEL_HINT;
+        modelHint.classList.toggle("warn", unreadable || nothing);
+      };
+      const LEVEL_LABEL = { off: "Apagado", none: "Apagado", minimal: "Mínimo", low: "Bajo", medium: "Medio", high: "Alto", xhigh: "Muy alto", max: "Máximo" };
+      const levelLabel = (level) => LEVEL_LABEL[level] ?? level;
+      // A level the chosen model does not name cannot be applied: it stays visible, disabled
+      // and explains itself, instead of being dropped in silence or posted into a 400.
+      const showLevels = (levels, chosen) => {
+        const known = Array.isArray(levels);
+        const unusable = known && Boolean(chosen) && !levels.includes(chosen);
+        const items = [{ value: "", label: "El del proveedor", checked: known ? !chosen || unusable : !chosen }];
+        for (const level of known ? levels : []) items.push({ value: level, label: levelLabel(level), checked: level === chosen });
+        if (!known && chosen) items.push({ value: chosen, label: levelLabel(chosen), checked: true });
+        if (unusable) items.push({ value: chosen, label: `${levelLabel(chosen)} · no lo acepta`, checked: false, disabled: true });
+        thinking.render(items);
+        const none = known && levels.length === 0;
+        thinkingHint.textContent = unusable
+          ? `«${levelLabel(chosen)}» no lo acepta este modelo: el nivel vuelve al del proveedor.`
+          : levels === null ? "No se pudieron leer los niveles del modelo: lo decide el proveedor."
+            : !known ? "Se están leyendo los niveles del modelo."
+              : none ? "Este modelo no declara niveles: lo decide el proveedor."
+                : "El nivel que aplica el proveedor elegido.";
+        thinkingHint.classList.toggle("warn", unusable || none);
+      };
+      let modelsFor = 0;
+      async function fillModels() {
+        const ask = ++modelsFor;
+        const chosen = modelSelect.value || (agent.value() === tutor.agente ? tutor.modelo : "");
+        showModels([], chosen);
+        const answer = await request(`api/tutor/modelos?agente=${agent.value()}&modelo=${encodeURIComponent(chosen)}`).catch(() => null);
+        // A slower answer for a provider the learner already left is dropped.
+        if (ask !== modelsFor) return;
+        showModels(answer?.modelos ?? [], modelSelect.value || chosen, { settled: true, unreadable: !answer });
+        showLevels(answer && Array.isArray(answer.pensamientos) ? answer.pensamientos : null, agent.value() === tutor.agente ? thinking.value() : "");
+        refreshStatus();
+      }
+      // The effort follows the model, so asking for a new one asks for its own levels.
+      modelSelect.addEventListener("change", () => { refreshStatus(); void fillModels(); });
+
+      const current = () => ({ agente: agent.value(), modelo: modelSelect.value, pensamiento: thinking.value(), niveles: data.aspectos.map((a) => a.nivel) });
+      const pending = () => {
+        if (!base) return 0;
+        const now = current();
+        let changes = ["agente", "modelo", "pensamiento"].filter((key) => now[key] !== base[key]).length;
+        now.niveles.forEach((nivel, index) => { if (nivel !== base.niveles[index]) changes += 1; });
+        return changes;
+      };
+      // The state of the save is said here and nowhere else.
+      const refreshStatus = () => {
+        if (saving) { status.dataset.state = "saving"; status.textContent = "Guardando…"; return; }
+        if (errorLine) { status.dataset.state = "dirty"; status.textContent = "Sin guardar"; return; }
+        const changes = pending();
+        if (changes > 0) { status.dataset.state = "dirty"; status.textContent = `${changes} ${changes === 1 ? "cambio" : "cambios"} sin guardar`; return; }
+        status.dataset.state = justSaved ? "saved" : "idle";
+        status.textContent = justSaved ? "Preferencias guardadas" : "Sin cambios";
+      };
+
+      // ---------- tutor above the aspects: the same rows, the same spacing scale ----------
+      const setting = (label, hint, control) => h("div", { class: "preference-row preference-setting" },
+        h("div", { class: "preference-description" }, h("p", { class: "preference-setting-label" }, label), hint),
+        h("div", { class: "preference-setting-control" }, control));
+      agent.render([
+        { value: "pi", label: "Pi", checked: tutor.agente === "pi" },
+        { value: "agy", label: "Antigravity", checked: tutor.agente === "agy" },
+        { value: "api", label: "Mistral (API)", checked: tutor.agente === "api" },
+      ]);
+      const tutorSection = h("section", { class: "preferences-group tutor-choice", "aria-labelledby": "preferences-tutor" },
+        h("div", { class: "preferences-group-head" },
+          h("h2", { id: "preferences-tutor" }, "Tutor"),
+          h("p", { class: "preferences-note" }, "El que responde dentro del estudio")),
+        setting("Quién responde", h("p", { class: "preference-hint" }, "El mismo motor comprueba tu trabajo con cualquiera de los tres."), agent.levels),
+        setting("Modelo", modelHint, picker),
+        setting("Pensamiento", thinkingHint, thinking.levels));
+
+      // ---------- the aspects: rows with a rule, and one plane for what is discovered ----------
+      const aspectsSection = h("section", { class: "preferences-group preferences-aspects", "aria-labelledby": "preferences-aspects" },
+        h("div", { class: "preferences-group-head" },
+          h("h2", { id: "preferences-aspects" }, "Aspectos del aprendizaje"),
+          h("p", { class: "preferences-note num" }, `${count(data.aspectos.length, "aspecto", "aspectos")} en total`)));
+      // Both buttons change the file and then the page follows it. A failure is said once,
+      // beside the aspects, and the same click is the way out.
       const change = async (button, run, failure) => {
         button.disabled = true;
+        clearError();
         try { await run(); render(); }
-        catch (error) { button.disabled = false; status.textContent = `${failure}: ${error.message}`; }
+        catch (error) {
+          button.disabled = false;
+          showError(aspectsSection, `${failure}: ${error.message}`, () => change(button, run, failure));
+        }
       };
       if (found.length) {
         const one = found.length === 1;
         const add = h("button", { class: "btn small", type: "button", onclick: () => change(add, () => post("api/preferences/descubrir", {}), "No se pudo añadir") }, one ? "Añadirlo" : "Añadirlos");
-        page.append(h("aside", { class: "preference-found", "aria-label": "Lo que sugiere tu uso" },
+        aspectsSection.append(h("aside", { class: "preference-found", "aria-label": "Lo que sugiere tu uso" },
           h("p", {}, one ? "Tu uso sugiere un refuerzo nuevo" : `Tu uso sugiere ${found.length} refuerzos nuevos`),
           h("p", { class: "muted" }, found.map((c) => c.titulo).join(" · ")),
           add));
-      }
+      } else aspectsSection.append(h("p", { class: "empty preferences-empty" }, "Tu uso todavía no sugiere ningún aspecto nuevo: no hay nada que descubrir."));
       const field = (aspect) => {
         const discovered = aspect.origen === "telemetria";
         const quit = discovered ? h("button", { class: "btn small ghost", type: "button", onclick: () => change(quit, () => post("api/preferences/olvidar", { id: aspect.id }), "No se pudo quitar") }, "Quitar") : null;
-        return h("fieldset", { class: "preference" },
+        return h("fieldset", { class: "preference", "data-origin": discovered ? "telemetria" : "shipped" },
           h("legend", {}, aspect.titulo, discovered ? h("span", { class: "preference-badge" }, "descubierto por tu uso") : null),
           h("div", { class: "preference-row" },
             h("div", { class: "preference-description" },
               h("p", { class: "muted" }, aspect.descripcion),
-              discovered ? h("p", { class: "preference-evidence" }, evidence(aspect.evidencia)) : null,
-              quit ? h("div", { class: "preference-actions" }, quit) : null),
+              discovered ? h("p", { class: "preference-evidence" }, evidence(aspect.evidencia)) : null),
             h("div", { class: "preference-levels" }, ["menos", "medio", "más"].map((level) => h("label", {},
-              h("input", { type: "radio", name: aspect.id, value: level, checked: aspect.nivel === level, onchange: () => { aspect.nivel = level; status.textContent = ""; } }), level)))),
-        );
+              h("input", { type: "radio", name: aspect.id, value: level, checked: aspect.nivel === level, onchange: () => { aspect.nivel = level; clearError(); refreshStatus(); } }), level)))),
+          quit ? h("div", { class: "preference-actions" }, quit) : null);
       };
-      // Who tutors is a choice of its own: it restarts the tutor, so it is not part of the preferences file.
-      const agente = h("select", { name: "agente" },
-        h("option", { value: "pi", selected: tutor.agente === "pi" }, "Pi"),
-        h("option", { value: "agy", selected: tutor.agente === "agy" }, "Antigravity"),
-        h("option", { value: "api", selected: tutor.agente === "api" }, "Mistral (API)"));
-      // An API key lives in the environment, so the page says only whether it is there and what to export.
-      const clave = h("p", { class: "muted provider-key" });
-      // The models belong to the chosen runtime, so the list follows the provider.
-      const modelo = h("select", { name: "modelo" });
-      // The levels belong to the model, not to the provider: a model that names none offers none.
-      const pensamiento = h("select", { name: "pensamiento" });
-      const modelRow = h("div", { class: "preference-row" },
-        h("div", { class: "preference-description" },
-          h("p", { class: "muted" }, "Con qué modelo responde. El predeterminado es el del proveedor.")),
-        h("div", { class: "preference-levels" }, modelo));
-      // The saved model stays listed (and selected) while the catalogue loads or when it is
-      // missing from it, so saving the page never silently drops it.
-      const showModels = (ids, chosen) => modelo.replaceChildren(
-        h("option", { value: "" }, "Predeterminado del proveedor"),
-        ...(chosen && !ids.includes(chosen) ? [chosen] : []).concat(ids)
-          .map((id) => h("option", { value: id, selected: id === chosen }, id)));
-      const showLevels = (levels, chosen) => pensamiento.replaceChildren(
-        h("option", { value: "" }, "El del proveedor"),
-        ...(chosen && !levels.includes(chosen) ? [chosen] : []).concat(levels)
-          .map((level) => h("option", { value: level, selected: level === chosen }, level)));
-      showLevels([], tutor.pensamiento);
-      const showKey = async () => {
-        clave.hidden = agente.value !== "api";
-        if (clave.hidden) return void clave.replaceChildren();
-        const data = await request("api/proveedores").catch(() => null);
-        const mistral = data?.proveedores?.find((entry) => entry.id === "mistral");
-        clave.textContent = mistral ? mistral.aviso : "";
-      };
-      let modelsFor = 0;
-      const fillModels = async () => {
-        const ask = ++modelsFor;
-        const chosen = modelo.value || (agente.value === tutor.agente ? tutor.modelo : "");
-        showModels([], chosen);
-        void showKey();
-        const answer = await request(`api/tutor/modelos?agente=${agente.value}&modelo=${encodeURIComponent(chosen)}`).catch(() => ({ modelos: [] }));
-        // A slower answer for a provider the learner already left is dropped.
-        if (ask !== modelsFor) return;
-        showModels(answer.modelos ?? [], modelo.value || chosen);
-        showLevels(answer.pensamientos ?? [], agente.value === tutor.agente ? tutor.pensamiento : "");
-      };
-      agente.addEventListener("change", () => { modelo.value = ""; fillModels(); });
-      // The effort follows the model, so asking for a new one asks for its own levels.
-      modelo.addEventListener("change", () => { void fillModels(); });
-      // Not awaited: `pi --list-models` can take seconds and must not hold the page back.
-      fillModels();
-      const levelRow = h("div", { class: "preference-row" },
-        h("div", { class: "preference-description" },
-          h("p", { class: "muted" }, "Cuánto razona antes de responder. Cada modelo tiene sus propios niveles.")),
-        h("div", { class: "preference-levels" }, pensamiento));
-      const tutorField = h("fieldset", { class: "tutor-choice" },
-        h("legend", {}, "Quién te da la tutoría"),
-        h("div", { class: "preference-row" },
-          h("div", { class: "preference-description" },
-            h("p", { class: "muted" }, "El mismo motor comprueba tu trabajo con cualquiera de los tres."),
-            clave),
-          h("div", { class: "preference-levels" }, agente)),
-        modelRow, levelRow);
+      aspectsSection.append(h("div", { class: "preference-list" }, data.aspectos.map(field)));
+
+      // ---------- the providers: one empty when no key is in the environment ----------
+      const providersSection = h("section", { class: "preferences-group preferences-providers", "aria-labelledby": "preferences-providers" },
+        h("div", { class: "preferences-group-head" },
+          h("h2", { id: "preferences-providers" }, "Proveedores"),
+          h("p", { class: "preferences-note" }, "Solo se dice si la clave está; nunca la clave")));
+      if (!entorno) providersSection.append(h("p", { class: "empty preferences-empty" }, "No se pudo leer el entorno del estudio."));
+      else if (!entorno.some((entry) => entry.presente)) {
+        providersSection.append(
+          h("p", { class: "empty preferences-empty" }, "No hay ninguna clave de proveedor en el entorno del estudio."),
+          h("p", { class: "preferences-variables" }, `El estudio lee ${entorno.map((entry) => entry.variable).join(", ")}.`));
+      } else {
+        for (const entry of entorno.filter((each) => each.presente)) {
+          const state = entry.forma === "ajena" ? ["error", "Clave ajena"]
+            : !entry.implementado ? ["queued", "Detectada, sin usar"]
+              : entry.forma === "propia" ? ["done", "Clave presente"] : ["turn", "Se usará igual"];
+          providersSection.append(h("div", { class: "preference-row preferences-provider" },
+            h("div", { class: "preference-description" },
+              h("p", { class: "preferences-provider-name" }, `${entry.nombre} · ${entry.variable}`),
+              h("p", { class: "preference-hint" }, entry.aviso)),
+            h("div", { class: "preference-levels" }, h("span", { class: "tag", "data-state": state[0] }, state[1]))));
+        }
+      }
+
+      // ---------- one primary action for the page, and the state of the save beside it ----------
       const save = h("button", { class: "btn primary", type: "submit" }, "Guardar preferencias");
-      const form = h("form", { class: "preferences-form", onsubmit: async (event) => {
-        event.preventDefault();
+      const actions = h("div", { class: "preferences-actions" }, status, save);
+      const saveAll = async () => {
+        clearError();
+        saving = true;
         save.disabled = true;
-        status.textContent = "Guardando…";
+        refreshStatus();
+        let at = "tutor";
         try {
-          if (agente.value !== tutor.agente || modelo.value !== tutor.modelo || pensamiento.value !== tutor.pensamiento) {
-            await post("api/tutor", { ...tutor, agente: agente.value, modelo: modelo.value, pensamiento: pensamiento.value });
+          if (agent.value() !== tutor.agente || modelSelect.value !== tutor.modelo || thinking.value() !== tutor.pensamiento) {
+            await post("api/tutor", { ...tutor, agente: agent.value(), modelo: modelSelect.value, pensamiento: thinking.value() });
           }
+          at = "aspectos";
           await post("api/preferences", data);
-          status.textContent = "Preferencias guardadas";
-        } catch (error) { status.textContent = `No se pudo guardar: ${error.message}`; }
-        finally { save.disabled = false; }
-      } }, tutorField, data.aspectos.map(field), save);
+          saving = false;
+          save.disabled = false;
+          base = current();
+          justSaved = true;
+          refreshStatus();
+        } catch (error) {
+          saving = false;
+          save.disabled = false;
+          // The page stays exactly as it was: one sentence, beside the block that failed, and retry.
+          showError(at === "tutor" ? tutorSection : aspectsSection,
+            at === "tutor" ? `No se guardó el tutor: ${error.message}. Lo demás sigue como estaba.` : `No se guardaron los niveles: ${error.message}. Nada cambió.`,
+            saveAll);
+          refreshStatus();
+        }
+      };
+      const form = h("form", { class: "preferences-form", onsubmit: (event) => { event.preventDefault(); void saveAll(); } },
+        tutorSection, aspectsSection, providersSection, actions);
+      // The levels belong to the model, so the page asks for them before it can offer them.
+      showLevels(undefined, tutor.pensamiento);
+      // Not awaited: `pi --list-models` can take seconds and must not hold the page back.
+      void fillModels();
+      base = current();
+      refreshStatus();
       page.append(form);
-    } catch (error) { if (page.isConnected) status.textContent = `No se pudieron cargar las preferencias: ${error.message}`; }
+    } catch (error) { if (page.isConnected) { status.dataset.state = "error"; status.textContent = `No se pudieron cargar las preferencias: ${error.message}`; } }
   }
 
   /** A timestamp as the learner reads it, or "" when the stored one is not a date. */
