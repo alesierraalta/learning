@@ -71,3 +71,13 @@ borró. Registro en `docs/testing/test-plan.md` (F58, F59, F60; E62, E63, E64).
 contrato y guardias, ~493 líneas autoradas. T3 (la página con muestras de voz)
 va en su propia rama y su propio PR: cambia `studio/` y no comparte superficie
 con esta, así que la revisión nativa ve una cosa a la vez.
+- **L6** (2026-11-29, verbatim): «se sigue escuchando muy robotico, usa las mejores voces del
+  mercado, gratis, como las de notebook lm». Requisito cambiado: Alex y Dora (Kokoro) no alcanzan.
+  S9: el motor añade Gemini TTS (`gemini-3.8-flash-tts`, nivel gratuito «Free of charge»;
+  `gemini-2.5-pro-preview-tts` es solo de pago), 30 voces predefinidas, modo multi-speaker de dos
+  voces, español, salida WAV 24 kHz mono. S10: una petición por capítulo, no por turno: 2-3
+  peticiones por cápsula caben en el cupo gratuito y el capítulo conserva su corte exacto. S11:
+  antes de gastar cuota en una cápsula se graba una muestra de 30 s que la persona oye; si su
+  cuenta no tiene TTS gratuito (403) se decide con ella entre pago mínimo o volver a Kokoro.
+  Requiere una clave de API de Gemini que la persona deja en el VPS, fuera del repositorio y del
+  chat; el sintetizador la lee del entorno o de un archivo que la persona nombra.
