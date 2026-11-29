@@ -484,7 +484,9 @@ test("exam topics expose their format and use the exam tag in both topic views",
   await page.goto(`${studio.url}#/`, { waitUntil: "networkidle" });
 
   const card = page.locator(".topic-card").filter({ hasText: "Redes" });
-  const tag = card.locator(".tag");
+  // La fila del tema lleva ahora dos etiquetas: la de formato (sin data-state) y la de
+  // estado. El formato se busca por lo que lo distingue, no por ser la única.
+  const tag = card.locator(".tag:not([data-state])");
   await tag.waitFor();
   assert.equal(await tag.textContent(), "Universitario", "a topic without exam state keeps its old tag");
   const stateDir = join(root, "redes", ".learning");
@@ -500,7 +502,7 @@ test("exam topics expose their format and use the exam tag in both topic views",
   assert.equal(await tag.getAttribute("title"), "Formato de examen: práctico");
 
   await page.goto(`${studio.url}#/tema/redes`, { waitUntil: "networkidle" });
-  const topicTag = page.locator(".topic-head .tag");
+  const topicTag = page.locator(".topic-head .tag:not([data-state])");
   await topicTag.waitFor();
   assert.equal(await topicTag.textContent(), "Examen");
   assert.equal(await topicTag.getAttribute("aria-label"), "Examen práctico");
@@ -518,7 +520,7 @@ test("malformed exam state keeps a topic visible without an exam tag", { skip: b
 
   const stateDir = join(root, "redes", ".learning");
   mkdirSync(stateDir, { recursive: true });
-  const tag = page.locator(".topic-card").filter({ hasText: "Redes" }).locator(".tag");
+  const tag = page.locator(".topic-card").filter({ hasText: "Redes" }).locator(".tag:not([data-state])");
   for (const malformed of ["{not JSON", JSON.stringify({ exam: { format: "screen" } })]) {
     writeFileSync(join(stateDir, "state.json"), malformed);
     const library = await fetch(`${studio.url}api/library`).then((response) => response.json());
