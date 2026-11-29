@@ -87,3 +87,9 @@ con esta, así que la revisión nativa ve una cosa a la vez.
   mujer). S12: entra como tercer sintetizador del motor, con su propia tabla de voces y el mismo
   contrato de caché/cues estimados. Se sintetiza en el mini PC (12 núcleos) porque en el VPS
   (4 núcleos, 7 GB) sería inviable, y el render sigue donde está ffmpeg.
+- **L8** (2026-11-29): Chatterbox entregado. Integración en `3fa7884` (64/64 tests del motor).
+  Coste medido en el mini PC: carga del modelo 24 s, RTF 9,5 (voz masculina) y 11,2 (femenina);
+  síntesis de 51, 45 y 44 minutos para b1, b2 y b3. Las tres entregadas en
+  `~/Learnings/audios/admin-proyectos/` con `md5` idéntico local y vault, y verificadas en el
+  puente desplegado: 200 `audio/mp4` de 5.817.311 / 5.466.472 / 5.327.562 bytes en estado
+  `escuchar`. Las versiones Kokoro quedan en `.prev-kokoro/`.
