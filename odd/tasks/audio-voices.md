@@ -81,3 +81,9 @@ con esta, así que la revisión nativa ve una cosa a la vez.
   cuenta no tiene TTS gratuito (403) se decide con ella entre pago mínimo o volver a Kokoro.
   Requiere una clave de API de Gemini que la persona deja en el VPS, fuera del repositorio y del
   chat; el sintetizador la lee del entorno o de un archivo que la persona nombra.
+- **L7** (2026-11-29, verbatim): «me gusta mas chatterbox». Motor elegido de oído entre
+  Supertonic 2, Chatterbox Multilingual y Kokoro: **Chatterbox Multilingual** (MIT, 500M, local,
+  sin clave ni cupo) clonando dos referencias españolas (`em_alex` como hombre, `ef_dora` como
+  mujer). S12: entra como tercer sintetizador del motor, con su propia tabla de voces y el mismo
+  contrato de caché/cues estimados. Se sintetiza en el mini PC (12 núcleos) porque en el VPS
+  (4 núcleos, 7 GB) sería inviable, y el render sigue donde está ffmpeg.
