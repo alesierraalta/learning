@@ -34,6 +34,7 @@ import personajeSinSentido from './rules/personaje-sin-sentido.mjs';
 import registro from './rules/registro.mjs';
 import figuras from './rules/figuras.mjs';
 import pasoResumen from './rules/paso-resumen.mjs';
+import cifrasEnCajas from './rules/cifras-en-cajas.mjs';
 
 export const REGLAS = [
   codigoPagina,
@@ -69,4 +70,5 @@ export const REGLAS = [
   registro,
   figuras,
   pasoResumen,
+  cifrasEnCajas,
 ];

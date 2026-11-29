@@ -62,7 +62,7 @@ const inspect = () => {
     focus, nested,
     visiblePanels: [...host.querySelectorAll('.lk-gd-step')].filter((p) => !p.hidden).length,
     forbidden: host.querySelectorAll('input, range, select, textarea, [title], [tabindex="0"][data-slider]').length,
-    overflow: [...host.querySelectorAll('.lk-gd-step:not([hidden]) .lk-gd-token, .lk-gd-step:not([hidden]) .lk-gd-card-value, .lk-gd-step:not([hidden]) .lk-gd-num-value')]
+    overflow: [...host.querySelectorAll('.lk-gd-step:not([hidden]) .lk-gd-token, .lk-gd-step:not([hidden]) .lk-gd-card-value, .lk-gd-step:not([hidden]) .lk-gd-num-value, .lk-gd-step:not([hidden]) .lk-gd-bar-value')]
       .filter((node) => node.scrollWidth > node.clientWidth + 2 || node.scrollHeight > node.clientHeight + 2)
       .map((node) => node.textContent),
     text: host.textContent,
@@ -217,6 +217,149 @@ test('worked examples and numbers before/after use the same grammar and stay qui
       if (step === 1) assert.deepEqual(seen.wrong, ['− (−1) → +1'], 'the discarded value must be marked red');
       if (step === 2) assert.equal(seen.marked, 3, 'several changed numbers share one outline');
     }
+    assert.deepEqual(page.errors, []);
+  } finally { await page.close(); }
+});
+
+test('a bars block draws every bar on one ruler, so twice the amount is twice the length', { skip }, async () => {
+  const page = await open();
+  try {
+    await page.evaluate(() => {
+      const spec = {
+        form: 'numbers', kicker: 'PRUEBA · BARRAS', question: '¿Cuánto crece?',
+        steps: [
+          {
+            title: 'Sin total', label: '1 · Barras',
+            caption: 'Las dos barras se miden contra la más alta del paso y la de cero no pinta nada.',
+            blocks: [{
+              kind: 'bars', tone: 'blue', focusList: [1], bars: [
+                { label: 'Base', value: 100, display: '100 USD' },
+                { label: 'Doble', value: 200, display: '200 USD' },
+                { label: 'Nada', value: 0, display: '0 USD' },
+              ],
+            }],
+          },
+          {
+            title: 'Con total', label: '2 · Total',
+            caption: 'El total declarado ocupa la barra entera y las demás son su fracción.',
+            blocks: [{
+              kind: 'bars', tone: 'green', focus: 0, bars: [
+                { label: 'Obras', value: 50, display: '50k' },
+                { label: 'Base', value: 200, display: '200k' },
+              ], total: { label: 'Total', value: 400, display: '400k' },
+            }],
+          },
+        ],
+      };
+      const script = document.createElement('script');
+      script.type = 'application/json';
+      script.textContent = JSON.stringify(spec);
+      const host = document.createElement('lk-guided');
+      host.id = 'bars';
+      host.append(script);
+      document.querySelector('main').append(host);
+    });
+    await page.waitForSelector('#bars[data-ready="true"]');
+    const measure = () => {
+      const host = document.querySelector('#bars');
+      const step = host.querySelector('.lk-gd-step:not([hidden])');
+      const drawing = step.querySelector('.lk-gd-bars');
+      const track = step.querySelector('.lk-gd-bar-track').getBoundingClientRect().width;
+      return {
+        step: Number(host.dataset.step),
+        track,
+        role: drawing.getAttribute('role'),
+        aria: drawing.getAttribute('aria-label'),
+        rows: [...step.querySelectorAll('.lk-gd-bar')].map((row) => ({
+          label: row.querySelector('.lk-gd-bar-label').textContent.trim(),
+          value: row.querySelector('.lk-gd-bar-value').textContent.trim(),
+          width: row.querySelector('.lk-gd-bar-fill').getBoundingClientRect().width,
+          total: row.classList.contains('lk-gd-bar-total'),
+          ink: getComputedStyle(row.querySelector('.lk-gd-bar-fill')).backgroundColor,
+          shadow: getComputedStyle(row).boxShadow,
+        })),
+        focus: [...step.querySelectorAll('.lk-gd-focus')].map((node) => ({
+          label: node.querySelector('.lk-gd-bar-label')?.textContent.trim(),
+          tone: node.dataset.focus,
+        })),
+      };
+    };
+    const first = await page.evaluate(measure);
+    assert.equal(first.step, 1);
+    assert.equal(first.role, 'img', 'the drawing is one image for the tree');
+    assert.equal(first.aria, 'Barras: Base 100 USD; Doble 200 USD; Nada 0 USD.',
+      'the image summarises its bars as a sentence');
+    assert.deepEqual(first.rows.map((row) => [row.label, row.value]),
+      [['Base', '100 USD'], ['Doble', '200 USD'], ['Nada', '0 USD']],
+      'every label and display is printed');
+    assert.equal(first.rows[2].width, 0, 'a zero amount draws no length');
+    assert.ok(Math.abs(first.rows[1].width / first.rows[0].width - 2) < 0.02,
+      `twice the amount must be twice the length (${first.rows[0].width} vs ${first.rows[1].width})`);
+    assert.ok(Math.abs(first.rows[0].width / first.track - 0.5) < 0.01,
+      `half of the tallest is half the track (${first.rows[0].width} of ${first.track})`);
+    assert.ok(first.track - first.rows[1].width < 1, 'the tallest bar fills the track');
+    assert.deepEqual(first.focus, [{ label: 'Doble', tone: 'blue' }], 'one bar carries the outline');
+    // The length is painted with the element's own tone token, and no bar adds a shadow.
+    assert.deepEqual([...new Set(first.rows.map((row) => row.ink))], ['rgb(0, 66, 118)'], 'the bars use the blue ink');
+    assert.deepEqual([...new Set(first.rows.map((row) => row.shadow))], ['none'], 'no bar carries a shadow');
+
+    await page.locator('#bars').getByRole('button', { name: 'Paso siguiente' }).click();
+    const second = await page.evaluate(measure);
+    assert.equal(second.step, 2);
+    assert.equal(second.aria, 'Barras: Obras 50k; Base 200k; Total 400k.');
+    assert.deepEqual(second.rows.map((row) => row.total), [false, false, true], 'the whole is its own row');
+    assert.equal(second.rows.length, 3);
+    assert.ok(second.track - second.rows[2].width < 1, 'the declared total is the whole track');
+    assert.ok(Math.abs(second.rows[0].width / second.track - 0.125) < 0.01,
+      `50 of 400 is an eighth of the track (${second.rows[0].width} of ${second.track})`);
+    assert.ok(Math.abs(second.rows[1].width / second.rows[0].width - 4) < 0.03,
+      'four times the amount is four times the length');
+    assert.deepEqual(second.focus, [{ label: 'Obras', tone: 'green' }], 'focus marks one bar');
+    assert.deepEqual([...new Set(second.rows.map((row) => row.ink))], ['rgb(33, 89, 79)'], 'the green tone fills every bar');
+    assert.deepEqual(page.errors, []);
+  } finally { await page.close(); }
+});
+
+test('bars refuse what the ruler cannot draw, and keep display optional', { skip }, async () => {
+  const page = await open();
+  try {
+    const seen = await page.evaluate(() => {
+      const step = (block) => ({
+        form: 'numbers', kicker: 'K', question: '¿Cuánto?',
+        steps: [{ title: 'Paso', blocks: [block] }],
+      });
+      const two = (extra) => ({ kind: 'bars', focusList: [0], bars: [{ label: 'A', value: 5 }, { label: 'B', value: 10 }], ...extra });
+      const cases = {
+        oneBar: step({ kind: 'bars', focusList: [0], bars: [{ label: 'Solo', value: 10 }] }),
+        negative: step({ kind: 'bars', focusList: [0], bars: [{ label: 'A', value: -5 }, { label: 'B', value: 10 }] }),
+        notNumber: step({ kind: 'bars', focusList: [0], bars: [{ label: 'A', value: '900' }, { label: 'B', value: 10 }] }),
+        emptyLabel: step({ kind: 'bars', focusList: [0], bars: [{ label: '   ', value: 5 }, { label: 'B', value: 10 }] }),
+        emptyDisplay: step({ kind: 'bars', focusList: [0], bars: [{ label: 'A', value: 5, display: '' }, { label: 'B', value: 10 }] }),
+        totalBelow: step(two({ total: { label: 'Total', value: 8 } })),
+        allZero: step({ kind: 'bars', focusList: [0], bars: [{ label: 'A', value: 0 }, { label: 'B', value: 0 }] }),
+        unknownKey: step(two({ width: 3 })),
+        focusOutOfRange: step(two({ focus: 2 })),
+        accepted: step(two({ total: { label: 'Total', value: 10, display: '10k' } })),
+        displayOptional: step(two({ focus: 1 })),
+      };
+      const out = {};
+      for (const [name, spec] of Object.entries(cases)) {
+        try { window.lkGuided.validate(spec); out[name] = 'ok'; }
+        catch (error) { out[name] = error.message; }
+      }
+      return out;
+    });
+    assert.match(seen.oneBar, /blocks\[0\]\.bars = .*expected at least two bars/);
+    assert.match(seen.negative, /blocks\[0\]\.bars\[0\]\.value = -5 — expected a non-negative number/);
+    assert.match(seen.notNumber, /blocks\[0\]\.bars\[0\]\.value = "900" — expected a non-negative number/);
+    assert.match(seen.emptyLabel, /blocks\[0\]\.bars\[0\]\.label .*expected non-empty text/);
+    assert.match(seen.emptyDisplay, /blocks\[0\]\.bars\[0\]\.display .*expected non-empty text/);
+    assert.match(seen.totalBelow, /blocks\[0\]\.total\.value = 8 — expected at least the largest bar \(10\)/);
+    assert.match(seen.allZero, /blocks\[0\]\.bars .*expected a bar above zero or a total to scale against/);
+    assert.match(seen.unknownKey, /blocks\[0\]\.width = 3 — unknown key/);
+    assert.match(seen.focusOutOfRange, /blocks\[0\]\.focus = 2 — focus index out of range \(expected 0\.\.1\)/);
+    assert.equal(seen.accepted, 'ok', 'a declared total at least as tall as every bar is accepted');
+    assert.equal(seen.displayOptional, 'ok', 'display is optional');
     assert.deepEqual(page.errors, []);
   } finally { await page.close(); }
 });

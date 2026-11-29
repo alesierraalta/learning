@@ -1,13 +1,13 @@
 /* lk-guided — a declared step-by-step figure for formulas, worked examples and
    numbers before/after. Plain browser JavaScript: no build step, no runtime
    dependency. The spec owns every word and number; this file owns the grammar
-   (formula, cards, rows, numbers, note), the focus marks and the player. */
+   (formula, cards, rows, numbers, note, bars), the focus marks and the player. */
 (function (global) {
   'use strict';
 
   const FORMS = ['formula', 'example', 'numbers'];
   const TONES = ['blue', 'green', 'red'];
-  const KINDS = ['formula', 'cards', 'rows', 'numbers', 'note'];
+  const KINDS = ['formula', 'cards', 'rows', 'numbers', 'note', 'bars'];
   const ROOT_KEYS = ['form', 'kicker', 'question', 'caption', 'steps'];
   const STEP_KEYS = ['title', 'label', 'caption', 'blocks'];
   const BLOCK_KEYS = {
@@ -15,7 +15,8 @@
     cards: ['kind', 'cards', 'focus', 'tone'],
     rows: ['kind', 'headings', 'rows', 'focus', 'tone'],
     numbers: ['kind', 'values', 'focusList', 'tone'],
-    note: ['kind', 'text', 'focus', 'tone']
+    note: ['kind', 'text', 'focus', 'tone'],
+    bars: ['kind', 'bars', 'total', 'focus', 'focusList', 'tone']
   };
 
   class GuidedSpecError extends Error {
@@ -33,6 +34,7 @@
   };
   const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
   const text = (value) => typeof value === 'string' && value.trim() !== '';
+  const number = (value) => typeof value === 'number' && Number.isFinite(value);
   const fail = (path, value, reason) => { throw new GuidedSpecError(path, value, reason); };
   function knownKeys(value, allowed, path) {
     for (const key of Object.keys(value)) {
@@ -140,6 +142,34 @@
           const focusList = list(block.focusList, `${bp}.focusList`);
           focusList.forEach((index, k) => focusIndex(index, values.length, `${bp}.focusList[${k}]`, true));
           marks += focusList.length ? 1 : 0;
+        } else if (block.kind === 'bars') {
+          // A bar is one amount: a non-negative number the ruler can divide, and a label
+          // the reader can tell apart. The word shown beside it (`display`) is optional.
+          const measure = (item, at) => {
+            if (!object(item)) fail(at, item, 'expected an object');
+            knownKeys(item, ['label', 'value', 'display'], at);
+            if (!text(item.label)) fail(`${at}.label`, item.label, 'expected non-empty text');
+            if (!number(item.value) || item.value < 0) fail(`${at}.value`, item.value, 'expected a non-negative number');
+            if (item.display !== undefined && !text(item.display)) fail(`${at}.display`, item.display, 'expected non-empty text');
+            return item.value;
+          };
+          const items = list(block.bars, `${bp}.bars`);
+          if (items.length < 2) fail(`${bp}.bars`, items, 'expected at least two bars');
+          const quantities = items.map((item, k) => measure(item, `${bp}.bars[${k}]`));
+          const largest = Math.max(...quantities);
+          if (block.total !== undefined) {
+            const whole = measure(block.total, `${bp}.total`);
+            if (whole <= 0) fail(`${bp}.total.value`, block.total.value, 'expected a positive number');
+            if (whole < largest) fail(`${bp}.total.value`, block.total.value, `expected at least the largest bar (${largest})`);
+          } else if (largest <= 0) {
+            fail(`${bp}.bars`, block.bars, 'expected a bar above zero or a total to scale against');
+          }
+          marks += focusIndex(block.focus, items.length, `${bp}.focus`) === undefined ? 0 : 1;
+          if (block.focusList !== undefined) {
+            const focusList = list(block.focusList, `${bp}.focusList`);
+            focusList.forEach((index, k) => focusIndex(index, items.length, `${bp}.focusList[${k}]`, true));
+            marks += focusList.length ? 1 : 0;
+          }
         } else {
           if (!text(block.text)) fail(`${bp}.text`, block.text, 'expected non-empty text');
           if (block.focus !== undefined && typeof block.focus !== 'boolean') fail(`${bp}.focus`, block.focus, 'expected a boolean');
@@ -231,7 +261,44 @@
     if (block.focus) focus(box, block.tone || 'blue');
     return box;
   }
-  const BUILDERS = { formula, cards, rows, numbers, note };
+  /** The ruler every bar is measured against: the declared whole, else the tallest bar. */
+  const barScale = (block) => (block.total ? block.total.value : Math.max(...block.bars.map((bar) => bar.value)));
+  const barWords = (item) => (item.display === undefined ? String(item.value) : item.display);
+  /** One bar: its label and its amount keep their own line, the track below holds the length. */
+  function barRow(item, scale, className) {
+    const row = el('div', `lk-gd-bar${className ? ' ' + className : ''}`);
+    const head = el('div', 'lk-gd-bar-head');
+    head.append(el('span', 'lk-gd-bar-label', item.label), el('span', 'lk-gd-bar-value', barWords(item)));
+    const track = el('div', 'lk-gd-bar-track');
+    const fill = el('span', 'lk-gd-bar-fill');
+    // Proportional to the ruler, not to the box: twice the amount, twice the length.
+    fill.style.width = `${Math.round((item.value / scale) * 1000000) / 10000}%`;
+    track.append(fill);
+    row.append(head, track);
+    return row;
+  }
+  function bars(block) {
+    const scale = barScale(block);
+    const wrap = el('div', `lk-gd-block lk-gd-bars lk-gd-tone-${block.tone || 'blue'}`);
+    // Accessible name for the whole drawing: the bars are static, so one summary
+    // sentence beats a second DOM tree that only appears under a motion preference.
+    const summary = block.bars.map((bar) => `${bar.label} ${barWords(bar)}`);
+    if (block.total) summary.push(`${block.total.label} ${barWords(block.total)}`);
+    wrap.setAttribute('role', 'img');
+    wrap.setAttribute('aria-label', `Barras: ${summary.join('; ')}.`);
+    const marks = [...new Set([...(block.focusList || []), ...(block.focus === undefined ? [] : [block.focus])])];
+    block.bars.forEach((bar, i) => {
+      const row = barRow(bar, scale);
+      if (i === marks[0]) focus(row, block.tone || 'blue');
+      else if (marks.includes(i)) row.classList.add('lk-gd-marked', `lk-gd-tone-${block.tone || 'blue'}`);
+      else if (marks.length) row.classList.add('lk-gd-quiet');
+      wrap.append(row);
+    });
+    // The whole, when declared: the full track, after a rule, so the parts add up to it.
+    if (block.total) wrap.append(barRow(block.total, scale, 'lk-gd-bar-total'));
+    return wrap;
+  }
+  const BUILDERS = { formula, cards, rows, numbers, note, bars };
 
   function stepNode(spec, index) {
     const step = spec.steps[index];

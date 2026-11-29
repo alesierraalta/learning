@@ -12,6 +12,7 @@ import { notaDeHtml } from './register/nota-html.mjs';
 import ruta from './explain-check/rules/ruta.mjs';
 import figuras from './explain-check/rules/figuras.mjs';
 import prosaEnCajas from './explain-check/rules/prosa-en-cajas.mjs';
+import cifrasEnCajas from './explain-check/rules/cifras-en-cajas.mjs';
 
 const TOOLS = dirname(fileURLToPath(import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), 'explain-check-'));
@@ -886,6 +887,68 @@ test('un paso con etiquetas cortas y su pie pasa prosa-en-cajas (#484)', () => {
 
 test('el ejemplo aprobado de lk-guided pasa prosa-en-cajas (#484)', () => {
   const salida = reglaDeProsa(ejemploDe('lk-guided.html', 'lk-guided'));
+  assert.equal(salida.ok, true, salida.detail);
+});
+
+// ── #495: una cantidad que cambia se dibuja con barras, no con tarjetas ─────
+// El alumno lo dijo cuatro veces: «siguen siendo cajas con texto dentro». El presupuesto de la
+// Parte 3 —900k, 950k, 50k, 1M— se dibuja como cuatro tarjetas con un número dentro, y una
+// tarjeta con «900.000 USD» es una celda de tabla con borde. El payload real del rechazo vive en
+// `explain-check/fixtures/parte-3-presupuesto.md`, copiado de la parte que el alumno rechazó.
+const PARTE_DEL_PRESUPUESTO = join(TOOLS, 'explain-check', 'fixtures', 'parte-3-presupuesto.md');
+const reglaDeCifras = (src) => cifrasEnCajas.check(leerNota(src, false), { file: 'cifras.md', tools: TOOLS });
+// La misma cantidad, dibujada: una barra por fondo y la misma escala en las tres.
+const PRESUPUESTO_EN_BARRAS = `<lk-scene>
+<script type="application/json">
+{"viewBox":"0 0 760 200","caption":"La base crece de 900k a 950k y el total llega a 1M.","scene":{"bars":[{"x":60,"y":40,"rows":[{"label":"Base","value":900,"max":1000,"display":"900k"},{"label":"Línea base","value":950,"max":1000,"display":"950k"},{"label":"Total","value":1000,"max":1000,"display":"1M"}]}]}}
+</script>
+</lk-scene>`;
+
+test('la parte real del presupuesto dibuja sus cifras como tarjetas y se rechaza (#495)', () => {
+  const salida = reglaDeCifras(readFileSync(PARTE_DEL_PRESUPUESTO, 'utf8'));
+  assert.equal(salida.ok, false, 'las cifras del presupuesto pasaron como si fueran un dibujo');
+  assert.equal(salida.items.length, 4, 'los cuatro pasos del presupuesto dibujan cifras en cajas');
+  assert.match(salida.items[0].linea, /lk-guided 1 · paso 1/);
+  assert.match(salida.items[0].linea, /900k/);
+  // El aviso pide lo que hay que dibujar, no que se acorte el texto.
+  assert.match(salida.items[0].linea, /bars/);
+});
+
+test('el presupuesto real falla la regla en la puerta y nombra el paso (#495)', () => {
+  const r = run(PARTE_DEL_PRESUPUESTO);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /FALLA\s+cifras-en-cajas/);
+  assert.match(r.stdout, /paso 1/);
+});
+
+test('la misma cantidad dibujada con barras pasa (#495)', () => {
+  const salida = reglaDeCifras(PRESUPUESTO_EN_BARRAS);
+  assert.equal(salida.ok, true, salida.detail);
+});
+
+test('una cifra sola en el paso es un valor con nombre, no una cantidad que crece (#495)', () => {
+  const unico = guiadoPorPasos('example',
+    '{"kind":"cards","focus":0,"cards":[{"label":"Base","value":"900k"},{"label":"Dueño","value":"Director"}]}',
+    '{"kind":"numbers","focusList":[0],"values":[{"label":"Gestión","value":"50k"},{"label":"Autoriza","value":"Patrón"}]}');
+  const salida = reglaDeCifras(unico);
+  assert.equal(salida.ok, true, salida.detail);
+});
+
+test('dos cifras de unidades distintas no son una cantidad que crece (#495)', () => {
+  const distintas = guiadoPorPasos('example',
+    '{"kind":"cards","focus":0,"cards":[{"label":"Plazo","value":"12 meses"},{"label":"Alcance","value":"20 salas"}]}');
+  const salida = reglaDeCifras(distintas);
+  assert.equal(salida.ok, true, salida.detail);
+});
+
+test('una cifra sin unidad escrita no se juzga (#495)', () => {
+  // La regla lee la unidad en el texto del valor: sin unidad no adivina, y no rechaza.
+  const salida = reglaDeCifras(guiadoDeEjemplo('example', TARJETAS_SOLAS));
+  assert.equal(salida.ok, true, salida.detail);
+});
+
+test('el ejemplo aprobado del kit pasa la regla de las cifras (#495)', () => {
+  const salida = reglaDeCifras(ejemploDe('lk-guided.html', 'lk-guided'));
   assert.equal(salida.ok, true, salida.detail);
 });
 

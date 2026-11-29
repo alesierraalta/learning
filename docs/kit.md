@@ -810,6 +810,63 @@ DOM-free validator on its JSON child and names the element, its index in the not
 and the offending value. Old figures (`lk-figure`, `lk-scene`, `lk-story`, `lk-walkthrough`) still
 render and still count; the `Cómo leerlo` guide line is still required for every new figure.
 
+### `<lk-guided>` — a declared step deck, and its `bars` remedy
+
+A guided figure reads one inline JSON payload and paints one step at a time with the shared
+player (`←`, dots, `→`, `▶`, `N/M`). The payload declares `form` (`formula | example | numbers`),
+`kicker`, `question`, optional `caption`, and `steps[]`; every step declares `blocks[]` and its own
+`title`, `label` and `caption`. Nothing else is accepted at any level, and every step carries **one
+or two** focus marks — never none, never three — so a step teaches one relation and everything else
+is quieted to ~55 %.
+
+| Block | Keys | Draws |
+| --- | --- | --- |
+| `formula` | `tokens[{text, cls?}]`, `focus` | one line, the focused token outlined |
+| `cards` | `cards[{label, value, note?, wrong?, wrongTone?}]`, `focus` | one concept per card |
+| `rows` | `headings[]`, `rows[{label, cells[]}]`, `focus` | a small table |
+| `numbers` | `values[{label, value, old?}]`, `focusList` | before → after amounts as boxes |
+| `note` | `text`, `focus` (boolean) | one sentence of prose |
+| `bars` | `bars[{label, value, display?}]`, `total?`, `focus` and/or `focusList` | one amount per bar, scaled |
+
+**`bars` is how a quantity is drawn** (#495). A card holding «900.000 USD» is a table cell with a
+border: two of them side by side are a comparison written as text, and the reader cannot see the
+base grow. `value` is the amount the bar is measured against (a non-negative number, at least two
+bars, non-empty labels); `display` is the optional text printed beside it, and it carries the unit —
+the renderer prints no number of its own. Bars divide the track by the largest bar, or by `total`
+when the step declares one: `total` is drawn as the whole track under a rule, and it must be at
+least the largest bar. Pass the **same `total` in every step of a deck** so all steps share one
+ruler and the bars can be compared across steps.
+
+```html
+<lk-guided>
+<script type="application/json">
+{"form":"numbers","kicker":"PRESUPUESTO","question":"¿Cómo crece el presupuesto?",
+ "steps":[{"title":"Línea base","label":"1 · Base",
+  "caption":"La base suma lo que las tareas cuestan y la contingencia que las cubre.",
+  "blocks":[{"kind":"bars","tone":"blue","focusList":[1],
+   "bars":[{"label":"Tareas","value":900000,"display":"900.000 USD"},
+           {"label":"Base","value":950000,"display":"950.000 USD"}],
+   "total":{"label":"Total","value":1000000,"display":"1.000.000 USD"}}]}]}
+</script>
+</lk-guided>
+```
+
+The drawing is one `role="img"` with an `aria-label` that reads the bars as a sentence («Barras:
+Tareas 900.000 USD; Base 950.000 USD; Total 1.000.000 USD.»). The alternative — a `<dl>` that
+only appears under `prefers-reduced-motion` — was rejected: the bars are static, so nothing depends
+on motion, and two DOM trees for one figure would drift. The label and the amount keep a line of
+their own above the track, never inside the coloured length, where a short bar would cut them and
+their contrast would change with the bar's size. No shadow, no new dependency, no `hover`-only
+value: the tokens are the element's own (`guided.css`) and follow the three papers.
+
+Invalid payloads fail loudly at authoring time with the path and the value:
+`steps[0].blocks[0].bars: expected at least two bars`,
+`steps[0].blocks[0].bars[1].value: expected a non-negative number`,
+`steps[0].blocks[0].total.value: expected at least the largest bar (950000)`. A page that still
+renders an invalid payload shows that message inside the element (`role="alert"`) instead of a
+broken figure. Worked, gated example: `integrations/pi/kit/examples/lk-guided.html`; the
+real-browser gate is `integrations/pi/kit/test/guided.test.mjs`.
+
 ## Injected config
 
 The bridge injects this **first in head**; builders must not hardcode tokens:
