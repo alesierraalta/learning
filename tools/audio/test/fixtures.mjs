@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { VOICES, RATE } from "../lib/spec.mjs";
+import { RATE } from "../lib/spec.mjs";
 import { turnKey, turnTags } from "../lib/timeline.mjs";
 
 /** `n` distinct words, enough to fill a turn without repeating the same line. */
@@ -74,8 +74,4 @@ export function recordAll(spec, dir, options = {}) {
     keys.push(record(dir, { voice: tag.voice, text: tag.text, ...options }));
   }
   return keys;
-}
-
-export function voiceOf(speaker) {
-  return VOICES[speaker === "A" ? "Alvaro" : "Elvira"];
 }

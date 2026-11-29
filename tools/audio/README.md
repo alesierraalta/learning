@@ -164,6 +164,8 @@ part rather than padding it.
 | `must land between 4 and 9 minutes` | the capsule is outside the study-mode window; rebalance its concept chapters |
 | `capsule must be a boolean` | `capsule` was set to a string or another non-boolean value |
 | `edge-tts is not installed` | `synth.py` needs the venv that has `edge-tts`; install it there, not here |
+| `neither a known voice nor an engine id` | the spec names a label nobody defined: use a name from the voices table, or a real engine id |
+| `are recorded by different engines` | one spec is recorded by one synthesizer: keep every voice on the same engine |
 
 Synthesis stops at the first network error and keeps the cache, so re-running
 resumes where it stopped instead of re-recording the whole part.

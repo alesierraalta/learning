@@ -50,6 +50,16 @@ export function resolveVoices(spec) {
   );
 }
 
+// The id's shape names the engine that can speak it: edge-tts speaks its
+// xx-XX-XxxNeural voices, Kokoro its two-letter ef_/em_ names. A value that is
+// neither is a label nobody defined: no engine can record it, and a report
+// would name an id that does not exist.
+function engineOf(voice) {
+  if (/^[a-z]{2,3}-[A-Z]{2,3}-[A-Za-z]+Neural$/.test(voice)) return "edge-tts";
+  if (/^(?:ef|em)_[a-z]+$/.test(voice)) return "kokoro";
+  return null;
+}
+
 export function readSpec(path) {
   let spec;
   try {
@@ -86,8 +96,27 @@ export function validate(spec) {
   }
   const voices = resolveVoices(spec);
   const speakers = Object.keys(voices).sort();
+  // One spec is recorded by one synthesizer, so its voices come from one engine:
+  // a mixed map is a spec no command can record.
+  const engines = new Set();
   for (const [speaker, entry] of Object.entries(voices)) {
-    if (!entry.voice) problems.push(`speaker ${speaker} names no voice`);
+    if (!entry.voice) {
+      problems.push(`speaker ${speaker} names no voice`);
+      continue;
+    }
+    const engine = engineOf(entry.voice);
+    if (!engine) {
+      problems.push(
+        `speaker ${speaker} names ${entry.voice}, which is neither a known voice (${Object.keys(VOICES).join(", ")}) nor an engine id`,
+      );
+      continue;
+    }
+    engines.add(engine);
+  }
+  if (engines.size > 1) {
+    problems.push(
+      `${speakers.join(" and ")} are recorded by different engines (${[...engines].sort().join(", ")}): one spec is one synthesizer`,
+    );
   }
   if (spec.style === "formal" && speakers.length !== 1) {
     problems.push("formal is one voice explaining: declare exactly one speaker");

@@ -201,3 +201,20 @@ test("the voices a learner picks resolve to the ids their engine speaks", () => 
     B: { name: "Dora", voice: "ef_dora" },
   });
 });
+
+// The gate runs before any recording, and one spec is recorded by one
+// synthesizer: neither promise was driven until the voices table grew.
+const twoVoiceCapsule = (voices) => conversation({ capsule: true, minutes: 6, style: "charla", voices });
+
+test("a voice no engine knows is refused before a single word is recorded", () => {
+  assert.deepEqual(validate(twoVoiceCapsule({ A: "Alex", B: "Dora" })), []);
+  some(twoVoiceCapsule({ A: "Alejandro", B: "Dora" }), "speaker A names Alejandro, which is neither a known voice");
+  some(twoVoiceCapsule({ A: "michelle", B: "Dora" }), "speaker A names michelle, which is neither a known voice");
+  // A well-shaped id is the engine's business: kokoro.py refuses an id it does
+  // not have, with the accepted list, when it records. The table stays here.
+  assert.deepEqual(validate(twoVoiceCapsule({ A: "em_yo", B: "ef_dora" })), []);
+});
+
+test("one spec is one synthesizer: its voices cannot come from two engines", () => {
+  some(twoVoiceCapsule({ A: "Alex", B: "Alvaro" }), "recorded by different engines");
+});
