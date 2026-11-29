@@ -55,3 +55,19 @@ cápsula ya no puede caer en el roster por defecto sin avisar.
   conteos de palabras idénticos (916 / 874 / 826).
 - **L5** (2026-11-29): audio anterior respaldado en
   `~/Learnings/audios/admin-proyectos/.prev-edge/`.
+
+## TSP (2026-11-29)
+
+Dos defectos que el suite verde no veía, ambos arreglados con test que primero
+falló: `tools/audio/lib/spec.mjs:49` aceptaba un `voices` que no era nombre de la
+tabla ni id de motor, y `tools/audio/lib/spec.mjs:116` aceptaba una spec con
+voces de dos motores. Un tercer hallazgo, el helper muerto
+`tools/audio/test/fixtures.mjs:79`, no tiene comportamiento observable y se
+borró. Registro en `docs/testing/test-plan.md` (F58, F59, F60; E62, E63, E64).
+
+## Slice y entrega
+
+`bff9a97` (T1), `d2bc28c` (T2) y `43e780a` (TSP) son la primera tajada — motor,
+contrato y guardias, ~493 líneas autoradas. T3 (la página con muestras de voz)
+va en su propia rama y su propio PR: cambia `studio/` y no comparte superficie
+con esta, así que la revisión nativa ve una cosa a la vez.
