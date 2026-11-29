@@ -30,6 +30,18 @@ S10. The five named rule sets, as applied:
 - **Emil Design Engineering** — motion answers input, not scroll: hero enters once, `ease-out` for entrances, `transform`/`opacity` only, no `ease-in` on enter, nothing fades in per section, reduced motion rests.
 - **Vercel Web Design Guidelines** — `:focus-visible` ring, semantic elements, labelled controls, `tabular-nums`, `color-scheme`, touch targets ≥44px, no layout shift.
 
+S11. The human approved implementing all three directions: «todos en paralelo». The three are one program of three surfaces on the same product, not three rewrites: the shared vocabulary ships first, then each surface consumes it.
+
+S12. `studio/ui/studio.css` and `studio/ui/studio.js` are each a single shared file, so they admit one writer at a time. Order: (1) the shared vocabulary in `studio.css`; (2) home/temas/materias; (3) preferences; (4) reader chrome. No two writers touch the same file in the same step.
+
+S13. Behaviour is preserved except where a direction says otherwise. Direction 01 merges the tasks panel and the tutor drawer into one sheet with a segmented switch — that merge is approved. Nothing else loses a user-visible capability, and no engine call, route or API changes.
+
+S14. Every existing check keeps passing: `go test ./...` and the studio tests named by the exploration. Each changed rule gets one test that pins it; the diff adds no other tests.
+
+S15. The design tokens are the ones in `design/system.md`: radius 0, step 8px, gutter 48px, control 40px (44 on a coarse pointer), one accent, one state vocabulary. No new colour, font or radius enters the CSS.
+
+S16. Push and the pull request come last, as one PR for the whole program, after RDD assesses the range and any due review is resolved.
+
 ## Tasks
 
 | ID | Task | Commit |
@@ -37,6 +49,12 @@ S10. The five named rule sets, as applied:
 | T1 | `design/system.html`: token board with the Studio's light/night palette, the five private families, the scale in use, radius, shadows, motion, the core components and the four live knobs | `docs(design): resync the design system with the eight stylesheets (#496)` |
 | T2 | `design/estudio-coherencia/`: three coherence directions plus `design.json` | `docs(design): tres direcciones para una sola piel en el Estudio (#496)` |
 | T3 | Verification: contrast, external URLs, states covered, manifest in sync | pending |
+
+| T4 | `studio.css`: the shared vocabulary — one `.seg` closed-choice control, one `.tag` state family, one `.empty`, one disabled treatment, the plane tokens wired to the shell | `feat(studio): una familia de elección y otra de estado (#496)` |
+| T5 | Home, temas and materias read as planes and rules: the card family becomes ruled rows (direction 02) | pending |
+| T6 | Preferences on the one control family, with one error, one empty and one disabled (direction 03) | pending |
+| T7 | Reader chrome: one bar and one shared sheet for tasks and tutor (direction 01) | pending |
+| T8 | RDD assessment, push and the pull request for the whole program | pending |
 
 ## Log
 
