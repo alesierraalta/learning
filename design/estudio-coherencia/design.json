@@ -1,0 +1,28 @@
+{
+  "title": "Una sola piel para todo el Estudio",
+  "brief": "Pasada de coherencia sobre el Estudio completo: el producto dibuja hoy seis paletas privadas (studio, kit, stage, lanes, codestep, tablestep, guided), 92 tamaños de letra literales, 196 paddings y seis formas distintas de decir «elige uno». Tres direcciones que resuelven esos conflictos con los tokens existentes, cada una probando una invariante distinta en una pantalla real: la parte que se lee, el inicio con sus temas y la configuración.",
+  "feature": "odd/tasks/estudio-coherencia.md",
+  "artboards": [
+    {
+      "file": "01-un-solo-cromo.html",
+      "title": "Un solo cromo",
+      "tradeoff": "Menos objetos: una barra y una hoja sirven a la parte, a las tareas y al tutor. El precio es que tareas y tutor comparten sitio: nunca se ven a la vez, y comparar una tarea con una respuesta del tutor cuesta un cambio de pestaña.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-dos-planos.html",
+      "title": "Dos planos, un filete",
+      "tradeoff": "Menos materiales: la jerarquía la hacen los tres planos de studio.css y un filete, sin tarjetas, sombras ni píldoras. El precio es que una lista densa se lee más plana y depende del espaciado y del filete para no confundir filas.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-una-sola-conducta.html",
+      "title": "Una sola conducta",
+      "tradeoff": "Menos conductas: un control por trabajo (segmentado hasta cinco opciones, selector para listas largas), un solo error, un solo vacío, un solo deshabilitado. El precio es que una pantalla nueva tiene que aceptar la familia existente aunque no sea la forma ideal para su caso.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

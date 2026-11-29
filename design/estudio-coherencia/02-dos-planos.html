@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudio — dos planos, un filete</title>
+<style>
+/* Dirección 02 — «Dos planos, un filete».
+   La jerarquía no la hace una tarjeta: la hacen tres planos y un filete.
+   Planos reales de studio.css:1383-1397 (--plane-page, --plane-rail, --plane-frame). */
+:root{
+  --ink:#0F2E3D; --slate:#3F5B69; --slate2:#5A7481; --meta:#555555;
+  --muted:rgba(15,46,61,.70); --line:rgba(15,46,61,.18); --rule:rgba(15,46,61,.45);
+  --soft:#F6F7F7; --soft2:#FAFBFB; --paper:#ffffff;
+  --blue:#004276; --blue-s:#E7EDF2;
+  --green:#21594F; --green-s:#E9F0EE;
+  --amber:#8A6B3F; --amber-s:#F4EFE7;
+  --red:#B3263B; --red-s:#FBEAEE;
+  --radius:0px; --space:8px; --gutter:48px; --ctl:40px;
+  --plane-page:var(--soft);
+  --plane-rail:color-mix(in srgb,var(--ink) 4%,var(--paper));
+  --plane-frame:var(--paper);
+  --serif:"Liberation Serif","DejaVu Serif","Hoefler Text",Georgia,"Times New Roman",Times,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"Liberation Mono","DejaVu Sans Mono",Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane-page);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* la barra: misma anatomía que en la parte, otro contenido */
+.bar{display:flex;align-items:center;gap:16px;height:48px;padding:0 var(--gutter);background:var(--plane-frame);border-bottom:1px solid var(--line)}
+.brand{font:600 15px/1 var(--serif)}
+.crumbs{font-size:13px;color:var(--slate)}
+.crumbs [aria-current]{color:var(--ink)}
+.bar-right{margin-left:auto;display:flex;align-items:center;gap:16px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:var(--ctl);padding:0 16px;border:1px solid var(--ink);background:var(--paper);font:600 11px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;transition:transform .12s ease-out,background-color .12s ease-out}
+.btn:hover{background:var(--soft)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--paper)}
+.btn.primary:hover{background:#00335c;border-color:#00335c}
+.btn.quiet{border-color:transparent;color:var(--slate)}
+.btn.quiet:hover{border-color:var(--line);color:var(--ink);background:transparent}
+
+/* tres planos, sin tarjetas */
+.stage{display:grid;grid-template-columns:240px minmax(0,1fr) 312px;min-height:calc(900px - 48px)}
+.plane-rail{background:var(--plane-rail);padding:24px 0 24px var(--gutter)}
+.plane-frame{background:var(--plane-frame);border-left:1px solid var(--line);border-right:1px solid var(--line);padding:24px 40px 32px}
+.plane-side{background:var(--plane-rail);padding:24px 32px 24px 24px}
+
+.eyebrow{margin:0 0 16px;font:600 10.5px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--meta)}
+.rail-block{padding:0 24px 20px 0;border-bottom:1px solid var(--line);margin-bottom:20px}
+.rail-block:last-child{border-bottom:0}
+.rail-block h2{margin:0 0 6px;font:600 15px/1.3 var(--sans)}
+.rail-block p{margin:0;font-size:13px;line-height:1.5;color:var(--slate)}
+.rail-block .figure{display:block;font:600 34px/1 var(--serif);margin:10px 0 4px}
+
+/* el centro: filas con filete, cero cajas */
+.head{display:flex;align-items:baseline;gap:12px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.head h1{margin:0;font:600 26px/1.15 var(--serif)}
+.head .count{margin-left:auto;font-size:13px;color:var(--slate)}
+.temas{list-style:none;margin:0;padding:0}
+.temas li{border-bottom:1px solid var(--line)}
+.tema{display:grid;grid-template-columns:34px minmax(0,1fr) 132px 96px;align-items:baseline;gap:16px;padding:18px 0;width:100%;text-align:left}
+.tema:hover .tema-title{color:var(--blue)}
+.tema:hover .arrow{transform:translateX(2px)}
+.tema .n{font:11px/1 var(--mono);color:var(--slate2);padding-top:6px}
+.tema-title{display:block;font:600 20px/1.25 var(--serif);transition:color .12s ease-out}
+.tema-meta{display:block;margin-top:4px;font-size:13px;color:var(--slate)}
+.arrow{display:inline-block;color:var(--slate2);transition:transform .16s ease-out}
+.progress{display:grid;gap:5px}
+.track{height:2px;background:var(--line);position:relative}
+.track span{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.progress .fig{font-size:12px;color:var(--slate)}
+.tema .s{justify-self:end}
+
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border:1px solid;font:600 10.5px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
+.tag[data-state="done"]{color:var(--green);border-color:var(--green);background:var(--green-s)}
+.tag[data-state="turn"]{color:#6B5227;border-color:var(--amber);background:var(--amber-s)}
+.tag[data-state="queued"]{color:var(--slate);border-color:var(--line);background:var(--paper)}
+.tag[data-state="error"]{color:var(--red);border-color:var(--red);background:var(--red-s)}
+.tag[data-state="live"]{color:var(--paper);border-color:var(--ink);background:var(--ink)}
+.tag[data-state="live"] .dot{width:5px;height:5px;background:var(--paper);margin-right:5px;border-radius:50%;animation:pulse 2.4s ease-out infinite}
+@keyframes pulse{0%,70%,100%{opacity:.45}35%{opacity:1}}
+
+/* el vacío, una sola forma */
+.empty{border-bottom:1px solid var(--line);padding:18px 0}
+.empty p{margin:0;font:15px/1.5 var(--serif);color:var(--slate)}
+.empty a{font-size:13px}
+
+/* el plan de hoy: el mismo vocabulario de estado, en el plano bajo */
+.side-head{margin:0 0 4px;font:600 15px/1.3 var(--sans)}
+.side-sub{margin:0 0 18px;font-size:13px;color:var(--slate)}
+.step{border-top:1px solid var(--line);padding:12px 0}
+.step:last-of-type{border-bottom:1px solid var(--line)}
+.step .k{display:block;font:600 10.5px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--meta);margin-bottom:5px}
+.step .v{font:15px/1.4 var(--serif)}
+.step .v small{display:block;font-size:12.5px;color:var(--slate);margin-top:3px}
+.side-foot{margin-top:18px;display:grid;gap:8px}
+.legend{margin:22px 0 0;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:7px}
+.legend p{margin:0;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--slate)}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+  .btn:active{transform:none}
+  .tema:hover .arrow{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <span class="brand">Learnings</span>
+  <span class="crumbs"><span aria-current="page">Inicio</span></span>
+  <div class="bar-right">
+    <button class="btn quiet">Tareas<span class="num" style="margin-left:6px;opacity:.7">3</span></button>
+    <button class="btn primary">Seguir con Las cinco piezas</button>
+  </div>
+</div>
+
+<div class="stage">
+  <aside class="plane-rail" aria-label="Resumen">
+    <div class="rail-block">
+      <p class="eyebrow">Esta semana</p>
+      <span class="figure num">3,2 h</span>
+      <p>Cuatro sesiones · una parte cerrada el jueves.</p>
+    </div>
+    <div class="rail-block">
+      <p class="eyebrow">Preferencias</p>
+      <h2>Más ejemplos, menos teoría</h2>
+      <p>Guardadas hace 6 días · 7 aspectos en «medio» o más.</p>
+    </div>
+    <div class="rail-block">
+      <p class="eyebrow">Tutor</p>
+      <h2>Pi · Mistral Large</h2>
+      <p>Pensamiento alto. Respondió por última vez en la parte 2.</p>
+    </div>
+  </aside>
+
+  <main class="plane-frame" aria-labelledby="temas-h">
+    <div class="head">
+      <h1 id="temas-h">Temas</h1>
+      <span class="count num">3 temas · 12 partes</span>
+    </div>
+    <ol class="temas">
+      <li>
+        <button class="tema">
+          <span class="n num">01</span>
+          <span>
+            <span class="tema-title">Aprendizaje por refuerzo</span>
+            <span class="tema-meta">Última parte abierta hace 2 días · tutor en la parte 2</span>
+          </span>
+          <span class="progress">
+            <span class="track"><span style="width:17%"></span></span>
+            <span class="fig num">1 de 6 partes</span>
+          </span>
+          <span class="s"><span class="tag" data-state="turn">Tu turno</span></span>
+        </button>
+      </li>
+      <li>
+        <button class="tema">
+          <span class="n num">02</span>
+          <span>
+            <span class="tema-title">Redes neuronales</span>
+            <span class="tema-meta">Sin abrir todavía · el plan propone empezar por la parte 1</span>
+          </span>
+          <span class="progress">
+            <span class="track"><span style="width:0"></span></span>
+            <span class="fig num">0 de 4 partes</span>
+          </span>
+          <span class="s"><span class="tag" data-state="queued">Sin empezar</span></span>
+        </button>
+      </li>
+      <li>
+        <button class="tema">
+          <span class="n num">03</span>
+          <span>
+            <span class="tema-title">Probabilidad para el día a día</span>
+            <span class="tema-meta">Tres respuestas falladas en la parte 4 · el motor pide repaso</span>
+          </span>
+          <span class="progress">
+            <span class="track"><span style="width:60%"></span></span>
+            <span class="fig num">3 de 5 partes</span>
+          </span>
+          <span class="s"><span class="tag" data-state="error">Repaso</span></span>
+        </button>
+      </li>
+      <li>
+        <div class="empty">
+          <p>El cuarto tema no tiene partes todavía.</p>
+          <a href="#">Pedirle un plan al tutor</a>
+        </div>
+      </li>
+    </ol>
+    <div style="display:flex;align-items:center;gap:16px;margin-top:24px">
+      <button class="btn">Crear un tema</button>
+      <p style="margin:0;font-size:13px;color:var(--slate)">El plan lo propone el tutor; las partes las valida el motor.</p>
+    </div>
+  </main>
+
+  <aside class="plane-side" aria-labelledby="hoy-h">
+    <h2 class="side-head" id="hoy-h">Hoy</h2>
+    <p class="side-sub">Una cosa a la vez, como el motor.</p>
+
+    <div class="step">
+      <span class="k">Paso siguiente</span>
+      <span class="v">Responder la comprobación de la parte 2<small>El motor no deja avanzar sin ella.</small></span>
+    </div>
+    <div class="step">
+      <span class="k">Tutor</span>
+      <span class="v">Esperando tu pregunta<small>Leyó la parte 2 y la conversación de ayer.</small></span>
+    </div>
+    <div class="step">
+      <span class="k">Última respuesta</span>
+      <span class="v">Guardada en la parte 3<small>Se puede reabrir desde Tareas.</small></span>
+    </div>
+
+    <div class="side-foot">
+      <button class="btn">Abrir el tutor</button>
+    </div>
+
+    <div class="legend" aria-label="Vocabulario de estado">
+      <p><span class="tag" data-state="turn">Tu turno</span> espera algo tuyo</p>
+      <p><span class="tag" data-state="live"><span class="dot"></span>En curso</span> trabaja ahora</p>
+      <p><span class="tag" data-state="queued">Sin empezar</span> depende de otra cosa</p>
+      <p><span class="tag" data-state="done">Hecha</span> cerrada por el motor</p>
+      <p><span class="tag" data-state="error">Repaso</span> pide volver atrás</p>
+    </div>
+  </aside>
+</div>
+</body>
+</html>
