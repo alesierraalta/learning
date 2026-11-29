@@ -14,4 +14,5 @@ test("M2 la referencia del tutor pide una cápsula a dos voces, nunca un narrado
   assert.match(section, /"B": "Dora"/, "la segunda voz es la que eligió la persona");
   assert.match(section, /sin `voices` no valida/, "una cápsula sin mapa de voces no se graba con el roster por defecto");
   assert.match(section, /nunca un narrador único/, "una sola voz no es una cápsula de este modo");
+  assert.match(section, /se copia de `voces` de `sesion.json`/, "el mapa de voces sale de la elección guardada en la sesión");
 });

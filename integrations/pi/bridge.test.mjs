@@ -5517,10 +5517,11 @@ function audioBlock(id, code, question = `${id}-p1`) {
   };
 }
 
-function audioFixture(root, { session = "admin", bloques = [audioBlock("b1", "c1")], answers, verdicts, capsules = [] } = {}) {
+function audioFixture(root, { session = "admin", voces, bloques = [audioBlock("b1", "c1")], answers, verdicts, capsules = [] } = {}) {
   const dir = join(root, "audios", session);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "sesion.json"), `${JSON.stringify({ titulo: "Administración de proyectos", bloques }, null, 2)}\n`);
+  // `voces` absent is the session written before the learner's choice had a home in data.
+  writeFileSync(join(dir, "sesion.json"), `${JSON.stringify({ titulo: "Administración de proyectos", ...(voces === undefined ? {} : { voces }), bloques }, null, 2)}\n`);
   if (answers) writeFileSync(join(dir, "respuestas.json"), `${JSON.stringify(answers, null, 2)}\n`);
   if (verdicts) writeFileSync(join(dir, "veredictos.json"), `${JSON.stringify(verdicts, null, 2)}\n`);
   for (const id of capsules) writeFileSync(join(dir, `${id}.m4a`), Buffer.from(`capsula-${id}`));
@@ -5543,6 +5544,35 @@ test("T2 an invalid audio session is refused with the rule it broke", async () =
     [[foreignConcept], /question .* concepts must be a non-empty subset/],
   ]) {
     audioFixture(root, { bloques });
+    const response = await http(`${site}audios/admin`);
+    assert.equal(response.status, 400, response.body);
+    assert.match(JSON.parse(response.body).error, rule);
+  }
+  await shutdown();
+});
+
+test("T2 the sesion stores the two voices the learner chose, and an older session keeps working without them", async () => {
+  const { root, view, shutdown } = await setup();
+  const site = base(await view({}));
+  // Sessions written before this change carry no voces, and an explicit null is no choice either.
+  audioFixture(root);
+  assert.equal((await http(`${site}audios/admin`)).status, 200, "a session without voces still serves");
+  audioFixture(root, { voces: null });
+  assert.equal((await http(`${site}audios/admin`)).status, 200, "null is no stored choice");
+  audioFixture(root, { voces: { A: "Alex", B: "Dora" } });
+  assert.equal((await http(`${site}audios/admin`)).status, 200, "the pair the learner chose is accepted");
+  // Shape only: the bridge refuses a voces it cannot read, and the engine owns which names exist.
+  for (const [voces, rule] of [
+    ["Alex", /voces must be an object with the two speakers A and B/],
+    [["Alex", "Dora"], /voces must be an object with the two speakers A and B/],
+    [{}, /voces must name exactly the speakers A and B/],
+    [{ A: "Alex" }, /voces must name exactly the speakers A and B/],
+    [{ A: "Alex", B: "Dora", C: "Santa" }, /voces must name exactly the speakers A and B/],
+    [{ A: "", B: "Dora" }, /voces A must be a non-empty string/],
+    [{ A: "Alex", B: 7 }, /voces B must be a non-empty string/],
+    [{ A: "Alex", B: "Alex" }, /voces must be two different voices/],
+  ]) {
+    audioFixture(root, { voces });
     const response = await http(`${site}audios/admin`);
     assert.equal(response.status, 400, response.body);
     assert.match(JSON.parse(response.body).error, rule);
