@@ -684,12 +684,6 @@
   }
 
   let enteredPart = "";
-  /**
-   * The reader is the one surface with a frame to keep: only there are Tareas and
-   * the conversation columns beside the part instead of sheets over it. Everywhere
-   * else there is no frame column to hand them, so a panel still lies over the page.
-   */
-  const readerColumns = () => document.body.classList.contains("reader-columns") && innerWidth >= 960;
   function render() {
     // The route changes now, not when an unfinished view decides to paint: the
     // courses' slow views check this generation instead of drawing over a topic.
@@ -697,8 +691,13 @@
     const [, view, a, b] = location.hash.split("/").map(decodeURIComponent);
     const columns = view === "leer" && Boolean(a);
     document.body.classList.toggle("reader-columns", columns);
-    // Leaving the reader gives the two panels the same edge again: only one stays.
-    if (!columns && document.body.classList.contains("drawer-open") && document.body.classList.contains("tasks-open")) closeTasks();
+    // The reader is the one surface with a frame column to hand the sheet (see the
+    // reader-columns block); everywhere else the same sheet lies over the page.
+    // The sheet is one, so leaving the reader closes nothing: the switch owns which body it
+    // shows, and an open sheet comes back as the column or the sheet the new route gives it.
+    // The switch rides the bar in front of the learner: the reader's own bar takes it when
+    // that bar has room for it (see readerView); on every other route it comes back here.
+    if (!topActions.contains(panelSwitch)) topActions.prepend(panelSwitch);
     if (view !== "leer" || enteredPart !== `${a}/${b}`) enteredPart = "";
     closeContextMenu();
     setPrimary(null);
@@ -2717,6 +2716,10 @@
       { class: "reader-bar" },
       h("button", { class: "icon-btn reader-back", type: "button", "aria-label": "Volver", title: "Volver", onclick: () => go(quick || audio ? "#/" : `#/tema/${topicId}`) }, icon("back")),
       h("div", { class: "title" }, h("small", {}, kicker), title),
+      // El interruptor es parte de esta barra cuando la barra tiene sitio para él: en la
+      // mesa sí, y en el teléfono no, donde la fila es la vuelta, el título, Preguntar y
+      // el desplegable (allí la hoja se abre desde «Conversación de esta parte»).
+      innerWidth > 720 ? panelSwitch : null,
       modeSwitch,
       barBtn(askAction.label, askAction.run, "btn small reader-ask", askAction.icon),
       moreButton,
@@ -3548,14 +3551,42 @@
     if (!document.body.classList.contains("drawer-open")) tutor.unread++;
     updatePill();
   };
-  function openDrawer(prefill) {
-    // The two panels share the right edge: the tutor never opens on top of Tareas.
-    // Beside the part they are two columns, so Tareas keeps its own room and stays open.
-    const fromTasks = document.body.classList.contains("tasks-open");
-    if (!readerColumns()) closeTasks();
+  // ---------- la hoja única (dirección 01) ----------
+  // The conversation and the tasks panel are two bodies of one sheet, and the switch in the
+  // bar owns which one shows: opening the sheet shows a body, the other body is a mode,
+  // Escape closes the sheet and a resize keeps it. Nothing closes one panel because the other
+  // opens — there is only one panel, so its state is which body it is showing.
+  let sheetBody = null;
+  function openSheet(body) {
+    const fromTasks = sheetBody === "tasks";
+    sheetBody = body;
     showChrome();
-    document.body.classList.add("drawer-open");
-    pill.setAttribute("aria-expanded", "true");
+    document.body.classList.toggle("drawer-open", body === "tutor");
+    document.body.classList.toggle("tasks-open", body === "tasks");
+    pill.setAttribute("aria-expanded", String(body === "tutor"));
+    pill.setAttribute("aria-pressed", String(body === "tutor"));
+    tasksPill.setAttribute("aria-expanded", String(body === "tasks"));
+    tasksPill.setAttribute("aria-pressed", String(body === "tasks"));
+    return { fromTasks };
+  }
+  /** Closing the sheet gives the focus back to the switch that was showing that body. */
+  function closeSheet() {
+    const body = sheetBody;
+    if (body === null) return;
+    const host = body === "tasks" ? tasksPanel : drawer;
+    const hadFocus = host.contains(document.activeElement);
+    sheetBody = null;
+    document.body.classList.remove("drawer-open", "tasks-open");
+    pill.setAttribute("aria-expanded", "false");
+    pill.setAttribute("aria-pressed", "false");
+    tasksPill.setAttribute("aria-expanded", "false");
+    tasksPill.setAttribute("aria-pressed", "false");
+    if (hadFocus) (body === "tasks" ? tasksPill : pill).focus();
+  }
+  function openDrawer(prefill) {
+    // Switching from the tasks body carries the focus into the conversation, so the switch
+    // reads as one control that changed mode instead of two that traded places.
+    const { fromTasks } = openSheet("tutor");
     tutor.unread = 0;
     updatePill();
     if (typeof prefill === "string") {
@@ -3566,13 +3597,7 @@
     } else if (fromTasks) composerText.focus();
     thread.scrollTop = thread.scrollHeight;
   }
-  function closeDrawer() {
-    const hadFocus = document.getElementById("drawer")?.contains(document.activeElement);
-    document.body.classList.remove("drawer-open");
-    pill.setAttribute("aria-expanded", "false");
-    pill.setAttribute("aria-pressed", "false");
-    if (hadFocus) pill.focus();
-  }
+  function closeDrawer() { closeSheet(); }
   /**
    * A writing request travels with what the learner already said and chose: the server
    * keeps that context, so the prompt carries it instead of the prompt builder guessing it.
@@ -4050,18 +4075,20 @@
   const tasksWhat = h("span", { class: "what" }, "Tareas");
   const tasksPill = h("button", { class: "tasks-pill", type: "button", "aria-controls": "tasks-panel", "aria-expanded": "false", "aria-pressed": "false", onclick: () => (document.body.classList.contains("tasks-open") ? closeTasks() : openTasks()) },
     h("span", { class: "dot" }), tasksWhat, tasksBadge);
+  // Las dos cuerpo de la hoja tienen su interruptor en un solo control de la familia de
+  // elección: el cuerpo abierto es el segmento en tinta.
+  const panelSwitch = h("div", { class: "seg", role: "group", "aria-label": "Panel del estudio" }, pill, tasksPill);
+  const tasksState = h("span", { class: "state" }, "Sin tareas");
   const tasksPanel = h(
-    "aside",
+    "section",
     { class: "tasks-panel", id: "tasks-panel", "aria-label": "Tareas de fondo" },
     h("div", { class: "tasks-head" },
-      h("h2", {}, "Tareas"),
-      h("p", { class: "muted" }, "Cada tema trabaja en su propia conversación."),
-      h("button", { class: "icon-btn", type: "button", "aria-label": "Cerrar las tareas", onclick: closeTasks }, icon("x"))),
+      h("h2", {}, "Tareas", tasksState),
+      h("button", { class: "icon-btn", type: "button", "aria-label": "Cerrar las tareas", onclick: () => closeTasks() }, icon("x"))),
+    h("p", { class: "tasks-note muted" }, "Cada tema trabaja en su propia conversación."),
     tasksList,
     tasksLive,
   );
-  // Its own scrim, not the tutor's: existing pages ask for `.scrim` and expect one.
-  const tasksScrim = h("div", { class: "tasks-scrim", "aria-hidden": "true", onclick: closeTasks });
 
   // ---------- the one labelled overflow ----------
   // Three shell controls leave the bar together: the theme, Configuración and Tutorial.
@@ -4115,19 +4142,12 @@
   });
 
   function openTasks() {
-    if (!readerColumns()) closeDrawer();
-    document.body.classList.add("tasks-open");
-    tasksPill.setAttribute("aria-expanded", "true");
-    tasksPill.setAttribute("aria-pressed", "true");
-    pill.setAttribute("aria-pressed", "false");
+    // The switch owns the sheet: showing Tareas turns the conversation into the other mode.
+    openSheet("tasks");
     tasksPanel.querySelector(".icon-btn")?.focus();
   }
   function closeTasks() {
-    const hadFocus = tasksPanel.contains(document.activeElement);
-    document.body.classList.remove("tasks-open");
-    tasksPill.setAttribute("aria-expanded", "false");
-    tasksPill.setAttribute("aria-pressed", "false");
-    if (hadFocus) tasksPill.focus();
+    if (sheetBody === "tasks") closeSheet();
   }
   const taskTitle = (topic) => library.topics.find((t) => t.id === topic)?.title || topic;
   function paintTaskTitles() {
@@ -4148,6 +4168,9 @@
     tasksPill.setAttribute("aria-label", asking ? "Tareas: te pregunta algo" : `Tareas: ${active} trabajando`);
     tasksBadge.hidden = active === 0;
     tasksBadge.textContent = String(active);
+    // El estado del cuerpo de tareas en su cabecera: el mismo sitio y la misma forma que la
+    // conversación usa para decir lo suyo.
+    tasksState.textContent = asking ? "te pregunta algo" : active ? `${active} en marcha` : "Ninguna abierta";
   }
   // The note a task's own tool wrote is the way to what it produced, and the row itself is the
   // way there: the panel gets out of the way and the note opens. The task view has no destination
@@ -4165,7 +4188,7 @@
           class: "task-lead task-open",
           type: "button",
           "aria-label": `${record.openLabel}: ${record.title.textContent}`,
-          onclick: () => { closeTasks(); closeDrawer(); go(route); },
+          onclick: () => { closeSheet(); go(route); },
         }, record.glyph, record.num, record.title)
       : null;
     record.lead.replaceChildren(...(record.open ? [record.open] : [record.glyph, record.num, record.title]));
@@ -4435,7 +4458,7 @@
     class: "drawer-splitter",
     role: "separator",
     "aria-orientation": "vertical",
-    "aria-label": "Ancho del tutor",
+    "aria-label": "Ancho del panel",
     tabindex: "0",
     "aria-valuemin": String(WIDTH.min),
     "aria-valuemax": String(panelMax()),
@@ -4548,10 +4571,11 @@
     h("summary", { class: "more-summary" }, "Más opciones"),
     h("div", { class: "more-body" }, ...rareGroups));
 
+  // el cuerpo de la conversación: la cabecera, los turnos, las opciones raras y el compositor.
+  // El borde que se arrastra no es suyo: es el de la hoja, y por eso vive en `.panel`.
   const drawer = h(
-    "aside",
+    "section",
     { class: "drawer", id: "drawer", "aria-label": "Tutor" },
-    splitter,
     h("div", { class: "drawer-head" }, h("h2", {}, "Tutor", stateLine), noteBtn, focusBtn, closeBtn),
     thread,
     moreShell,
@@ -4601,6 +4625,8 @@
     if (view !== "leer" && view !== "rapido" && view !== "editar" && view !== "resultados" && view !== "preferencias" && view !== "sugerencias") render();
     void loadRunners();
   }
+  // The one bar's actions: the switch that opens the sheet, then the one labelled overflow.
+  const topActions = h("div", { class: "top-actions" }, panelSwitch, contextTrigger, contextMenu);
   root.replaceChildren(
     h(
       "header",
@@ -4609,16 +4635,15 @@
       h("a", { class: "brand", href: "#/" }, h("b", {}, "Estudio"), h("span", {}, "Learnings")),
       crumbs,
       headerPrimary,
-      h("div", { class: "top-actions" }, pill, tasksPill, contextTrigger, contextMenu),
+      topActions,
     ),
     offlineBanner,
-    // The two panels live in the app: on the reader they are its side columns, and
-    // everywhere else they are fixed sheets that the app's flow never sees.
-    h("div", { class: "app" }, tasksPanel, stage, drawer),
-    // Where the tutor lies over the page (a tablet or a phone), the page behind it
-    // dims and a tap on it closes the tutor, instead of a page cut mid-word.
-    h("div", { class: "scrim", "aria-hidden": "true", onclick: () => closeDrawer() }),
-    tasksScrim,
+    // La hoja única vive en el app: en el lector es su columna y en el resto de las
+    // rutas es la misma hoja sobre la página. El interruptor de la barra decide el cuerpo.
+    h("div", { class: "app" }, stage, h("aside", { class: "panel", id: "panel", "aria-label": "Panel del estudio" }, splitter, drawer, tasksPanel)),
+    // Donde la hoja se superpone (una tabla o un teléfono), la página de atrás se
+    // oscurece y un toque en ella cierra la hoja, en vez de cortar la página a mitad de palabra.
+    h("div", { class: "scrim", "aria-hidden": "true", onclick: () => closeSheet() }),
   );
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
@@ -4635,19 +4660,16 @@
       innermost.querySelector(":scope > summary")?.focus();
       return;
     }
-    // Escape leaves the tasks first, then the tutor, like their close buttons; a dialog on top owns the key.
+    // Escape closes the same sheet its close button closes: one sheet, one key; a dialog on
+    // top owns the key.
     if (document.querySelector(".modal-backdrop")) return;
-    if (document.body.classList.contains("tasks-open")) { closeTasks(); return; }
-    closeDrawer();
+    closeSheet();
   });
   applyWidth();
   setListOpen(listOpen);
   setFullWindow(fullWindow);
-  addEventListener("resize", () => {
-    applyWidth();
-    // Narrower than the reader's columns, the two open panels would land on the same edge.
-    if (!readerColumns() && document.body.classList.contains("drawer-open") && document.body.classList.contains("tasks-open")) closeTasks();
-  });
+  // The sheet keeps its body across sizes: only its width follows the window.
+  addEventListener("resize", () => applyWidth());
   window.addEventListener("hashchange", render);
   updatePill();
   // Keeps the studio and its saved parts readable with no connection (studio/ui/sw.js).

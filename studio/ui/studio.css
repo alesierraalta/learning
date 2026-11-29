@@ -130,7 +130,7 @@ a { color: var(--blue); }
 /* ---------- layout ---------- */
 .app { display: flex; min-height: calc(100vh - var(--topbar)); }
 .stage { flex: 1; min-width: 0; transition: margin-right .28s ease; container: stage / inline-size; }
-body.drawer-open .stage { margin-right: var(--drawer); }
+body:is(.drawer-open, .tasks-open) .stage { margin-right: var(--drawer); }
 .page { max-width: none; margin: 0 auto; padding: calc(var(--space) * 7) var(--gutter) calc(var(--space) * 14); }
 .reveal { opacity: 0; transform: translateY(8px); animation: rise .45s ease forwards; animation-delay: calc(var(--i, 0) * 55ms); }
 @keyframes rise { to { opacity: 1; transform: none; } }
@@ -410,10 +410,18 @@ h3 { font-weight: 700; }
 .reader.wide .sheet-wrap { max-width: none; }
 .sheet { width: 100%; height: 100%; border: 0; background: var(--paper); }
 
-/* ---------- tutor drawer ---------- */
+/* ---------- la hoja única (dirección 01) ----------
+   La conversación del tutor y las tareas son dos cuerpos de la misma hoja: una medida,
+   un borde que se arrastra, una anatomía de cabecera y un velo. El interruptor de la
+   barra decide cuál de los dos se ve, así que la hoja tiene un solo estado abierto y
+   los dos cuerpos nunca pueden caer sobre el mismo borde. */
 /* A panel is its own surface: a flick that reaches its end does not scroll the page behind it. */
-.drawer { position: fixed; top: var(--topbar); right: 0; bottom: 0; width: var(--drawer); z-index: 15; display: flex; flex-direction: column; overscroll-behavior: contain; background: var(--paper); border-left: 2px solid var(--line); transform: translateX(100%); visibility: hidden; transition: transform .28s ease, visibility 0s linear .28s; container: drawer / inline-size; }
-body.drawer-open .drawer { transform: none; visibility: visible; transition: transform .28s ease; }
+.panel { position: fixed; top: var(--topbar); right: 0; bottom: 0; width: var(--drawer); z-index: 16; display: flex; flex-direction: column; overscroll-behavior: contain; background: var(--paper); transform: translateX(100%); visibility: hidden; transition: transform .28s ease, visibility 0s linear .28s; container: drawer / inline-size; }
+body:is(.drawer-open, .tasks-open) .panel { transform: none; visibility: visible; transition: transform .28s ease; }
+/* un cuerpo a la vez: el interruptor es lo único que cambia cuál. El filete lo dibuja
+   el cuerpo que se ve, así que cada uno conserva la medida entera de la hoja. */
+.drawer, .tasks-panel { flex: 1; min-width: 0; min-height: 0; display: none; flex-direction: column; overflow: hidden; background: var(--paper); border-left: 1px solid var(--line); }
+body.drawer-open .drawer, body.tasks-open .tasks-panel { display: flex; }
 /* The left edge is a handle: it widens the chat instead of leaving it a fixed rail. */
 .drawer-splitter { position: absolute; left: -7px; top: 0; bottom: 0; width: 14px; z-index: 3; cursor: col-resize; touch-action: none; background: transparent; }
 .drawer-splitter::after { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: transparent; }
@@ -423,7 +431,7 @@ body.drawer-open .drawer { transform: none; visibility: visible; transition: tra
 body.drawer-resizing { cursor: col-resize; user-select: none; }
 body.drawer-resizing .stage { transition: none; pointer-events: none; }
 /* Reading mode: the chat takes the window and the page steps aside. */
-body.drawer-open.drawer-focus .drawer { width: 100vw; }
+body.drawer-open.drawer-focus .panel { width: 100vw; }
 body.drawer-open.drawer-focus .stage { margin-right: 0; }
 body.drawer-focus .drawer-splitter { display: none; }
 /* The list folds away whole, heading included: the conversation keeps the panel. */
@@ -432,7 +440,7 @@ body.tutor-list-hidden .chats { display: none; }
    a 15px/600 sans title and a hairline. The drawer keeps its splitter, the panel its ×. */
 .drawer-head { position: relative; display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
 .drawer-head h2 { flex: 1; min-width: 0; font: 600 15px/1.3 var(--sans); color: var(--ink); }
-.drawer-head .state { display: block; font-size: 1rem; color: var(--muted); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drawer-head .state, .tasks-head .state { display: block; font-size: 1rem; color: var(--muted); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icon-btn { width: var(--ctl); height: var(--ctl); min-height: var(--ctl); display: grid; place-items: center; border-radius: var(--ctl-radius); border: 2px solid transparent; background: transparent; cursor: pointer; color: var(--slate); }
 .icon-btn:hover { border-color: var(--line); }
 .icon-btn svg { width: 20px; height: 20px; }
@@ -587,15 +595,14 @@ body.tutor-list-hidden .chats { display: none; }
 .drawer-group .menu.open { display: block; }
 .frame-note { margin: var(--space) 0 0; font: .85rem/1.4 var(--sans); color: var(--slate); }
 @media (max-width: 480px) {
-  /* On a phone the panel is the screen: the drawer covers the bar and carries its safe area
+  /* On a phone the sheet is the screen: it covers the bar and carries its safe area
      in its own head, so a full-height panel also keeps every head control reachable. */
-  .drawer { top: 0; }
-  .drawer-head { padding-top: calc(16px + var(--topbar)); }
+  .panel { top: 0; }
+  .drawer-head, .tasks-head { padding-top: calc(16px + var(--topbar)); }
   /* A full-bleed panel on a screen with a notch or a home indicator pays that
      inset instead of drawing the composer under it. `0px` where it has none. */
-  .drawer { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .panel { padding-bottom: env(safe-area-inset-bottom, 0px); }
   .drawer .composer { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
-  .tasks-panel { padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
 /* A wide panel is a page: the conversation and the box keep one readable column
    instead of stretching a sentence across the whole screen. */
@@ -603,20 +610,17 @@ body.tutor-list-hidden .chats { display: none; }
   .thread, .composer { padding-inline: max(20px, calc((100% - 76ch) / 2)); }
 }
 
-/* ---------- background tasks panel ----------
+/* ---------- background tasks: the other body of the same sheet ----------
    Una tarea es una fila: el glifo de su estado, la parte que produjo cuando su nota dice
    cuál, y el título en una línea truncada. Sólo se abren la que trabaja y la que espera tu
    decisión; el resto es una fila y su estado en voz baja. El título del grupo va en sans 20
    y tinta, con el número al lado en 400; cada grupo se separa con 32 px y un filete.
    Panel 24 px · entre filas 20 px · entre grupos 32 px. Sin sombras, sin cajas. */
-.tasks-panel { position: fixed; top: var(--topbar); right: 0; bottom: 0; width: var(--drawer); z-index: 16; display: flex; flex-direction: column; overscroll-behavior: contain; background: var(--paper); border-left: 2px solid var(--line); transform: translateX(100%); visibility: hidden; transition: transform .28s ease, visibility 0s linear .28s; }
-body.tasks-open .tasks-panel { transform: none; visibility: visible; transition: transform .28s ease; }
-.tasks-scrim { display: block; position: fixed; inset: var(--topbar) 0 0 0; z-index: 14; background: rgba(15, 46, 61, .28); opacity: 0; visibility: hidden; transition: opacity .28s ease, visibility 0s linear .28s; }
-body.tasks-open .tasks-scrim { opacity: 1; visibility: visible; }
-/* the same head as the tutor's: one padding, one 15px/600 sans title, one hairline */
+/* la anatomía de la conversación, una vez: título, estado y cerrar */
 .tasks-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
-.tasks-head h2 { flex: none; font: 600 15px/1.3 var(--sans); color: var(--ink); }
-.tasks-head p { flex: 1; min-width: 0; margin: 0; font: 1rem/1.5 var(--sans); }
+.tasks-head h2 { flex: 1; min-width: 0; font: 600 15px/1.3 var(--sans); color: var(--ink); }
+/* what the panel is, said once, above its rows and outside its head */
+.tasks-note { flex: none; margin: 0; padding: calc(var(--space) * 2) 24px 0; font: 1rem/1.5 var(--sans); }
 .tasks-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px; }
 .tasks-empty[hidden] { display: none; }
 .tasks-group[hidden] { display: none; }
@@ -702,10 +706,10 @@ body.tasks-open .tasks-scrim { opacity: 1; visibility: visible; }
 .deck-caption, .deck > .finale { display: none; }
 .deck-skip { color: #cbd5e1; background: none; border: 0; cursor: pointer; font-style: italic; text-decoration: underline; }
 
-/* Below 1100px the tutor lies over the page instead of pushing it. */
+/* Below 1100px the sheet lies over the page instead of pushing it. */
 @media (max-width: 1100px) {
-  body.drawer-open .stage { margin-right: 0; }
-  body.drawer-open .scrim { display: block; }
+  body:is(.drawer-open, .tasks-open) .stage { margin-right: 0; }
+  body:is(.drawer-open, .tasks-open) .scrim { display: block; }
 }
 /* Below roughly 1100px, and whenever the tutor leaves less room than that,
    the sheet owns the whole stage: no rail, no second mechanism. */
@@ -725,8 +729,6 @@ body.tasks-open .tasks-scrim { opacity: 1; visibility: visible; }
 }
 @media (max-width: 720px) {
   :root { --drawer: 100vw; --topbar: 54px; }
-  /* On a phone the tutor owns the window; the tasks sheet keeps its 94vw edge. */
-  .tasks-panel { width: 94vw; }
   /* The panel is the window here: there is no edge to drag and nothing to expand. */
   .drawer-splitter, .drawer-focus-btn { display: none; }
   .topbar { padding: 0 var(--space); gap: var(--space); transition: margin-bottom .2s, transform .2s; }
@@ -861,6 +863,19 @@ h3 { font-style: italic; }
 .chip[aria-pressed="true"]:hover, .mode-pick[aria-pressed="true"]:hover, .preference-levels label:has(input:checked):hover { background: var(--ink); color: var(--paper); }
 /* a tag the JS writes as a plain list item is not asking for a click */
 li.chip { cursor: default; }
+
+/* el interruptor de la hoja es la forma de grupo de la familia: el mismo botón,
+   unido por un filete de un píxel. El que está elegido lleva la tinta y el papel
+   que la familia ya da a lo elegido, así que el cuerpo abierto se lee de un vistazo
+   y el estado del otro cuerpo (un punto, un contador) sigue siendo el de la familia
+   de estado. Ningún color nuevo: tinta, papel, --soft y los dos tintes que ya existen. */
+.seg { display: inline-flex; flex: 0 1 auto; min-width: 0; border: 1px solid var(--ink); border-radius: var(--ctl-radius); background: var(--paper); }
+.seg > button { border: 0; border-radius: 0; background: transparent; color: var(--ink); justify-content: center; min-height: var(--ctl); font: 600 10.5px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; }
+.seg > button + button { border-left: 1px solid var(--ink); }
+.seg > button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg > button[aria-pressed="true"]:hover { background: var(--ink); color: var(--paper); }
+.seg > button[aria-pressed="true"] .dot { background: var(--paper); }
+.seg > button[aria-pressed="true"] .badge { background: var(--paper); color: var(--ink); }
 
 /* ---------- una sola familia de estado ----------
    Etiqueta, chip del turno, chip del panorama, distintivo, estado de una tarea y
@@ -1576,28 +1591,27 @@ body.reader-columns {
   body.reader-columns:is(.tasks-open, .drawer-open) .reader-layout,
   body.reader-columns:is(.tasks-open, .drawer-open) .reader { height: 100%; }
   body.reader-columns:is(.tasks-open, .drawer-open) .reader { background: var(--plane-frame); border: 1px solid var(--line); }
-  /* Las dos columnas: la hoja fija se vuelve una caja en el flujo, con su filete
-     y su propio desplazamiento. El marco no queda debajo de ninguna. */
-  body.reader-columns.tasks-open .tasks-panel,
-  body.reader-columns.drawer-open .drawer {
+  /* La columna: la hoja fija se vuelve una caja en el flujo, con su filete y su
+     propio desplazamiento. El marco no queda debajo de ninguna. */
+  body.reader-columns:is(.tasks-open, .drawer-open) .panel {
     position: static; width: auto; max-width: 100%; min-width: 0; min-height: 0; overflow: hidden;
     transform: none; visibility: visible; transition: none;
     border: 1px solid var(--line); background: var(--plane-rail);
+    flex: 0 0 var(--col-chat);
   }
-  body.reader-columns.tasks-open .tasks-panel { flex: 0 0 var(--col-tasks); }
-  body.reader-columns.drawer-open .drawer { flex: 0 0 var(--col-chat); }
-  body.reader-columns:not(.tasks-open) .tasks-panel,
-  body.reader-columns:not(.drawer-open) .drawer { display: none; }
+  /* En columna el filete lo dibuja la hoja: el cuerpo no suma el suyo. */
+  body.reader-columns .drawer, body.reader-columns .tasks-panel { border: 0; }
+  /* El cuerpo de tareas conserva la medida que tenía como columna propia. */
+  body.reader-columns.tasks-open .panel { flex-basis: var(--col-tasks); }
   /* Una columna no es una hoja: no hay velo que la tape ni borde que arrastrar.
      La pantalla completa del tutor pertenece al panel que se superpone. */
   body.reader-columns .scrim,
-  body.reader-columns .tasks-scrim,
   body.reader-columns .drawer-splitter,
   body.reader-columns .drawer-focus-btn { display: none; }
 }
 
-/* ≥1280: tres columnas — Tareas · la parte · Conversación. La ventana no
-   desplaza: cada columna lleva su propio desplazamiento y la parte se queda. */
+/* ≥1280: dos columnas — la hoja y la parte. La ventana no desplaza: cada
+   columna lleva su propio desplazamiento y la parte se queda. */
 @media (min-width: 1280px) {
   body.reader-columns:is(.tasks-open, .drawer-open) #studio {
     display: flex; flex-direction: column; height: 100vh; overflow: hidden;
@@ -1609,8 +1623,8 @@ body.reader-columns {
   }
 }
 
-/* 960–1279: dos columnas — las tareas en riel a la izquierda y, en la columna de
-   contenido, la parte arriba y la conversación debajo. La página entera
+/* 960–1279: dos columnas — la hoja en riel a la izquierda y, en la columna de
+   contenido, la parte arriba y el panel debajo. La página entera
    desplaza: ninguna caja se queda con una altura recortada. */
 @media (min-width: 960px) and (max-width: 1279.98px) {
   body.reader-columns:is(.tasks-open, .drawer-open) #studio {
@@ -1620,15 +1634,13 @@ body.reader-columns {
     display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px;
     padding: 20px; height: auto; align-items: start;
   }
-  body.reader-columns.tasks-open .app { grid-template-columns: 248px minmax(0, 1fr); }
+  body.reader-columns:is(.tasks-open, .drawer-open) .app { grid-template-columns: 248px minmax(0, 1fr); }
   body.reader-columns .stage { grid-column: 1; grid-row: 1; }
-  body.reader-columns.tasks-open .stage { grid-column: 2; }
-  body.reader-columns.tasks-open .tasks-panel {
+  body.reader-columns:is(.tasks-open, .drawer-open) .stage { grid-column: 2; }
+  body.reader-columns:is(.tasks-open, .drawer-open) .panel {
     grid-column: 1; grid-row: 1 / span 2; align-self: start;
     height: calc(100vh - var(--topbar) - 40px);
   }
-  body.reader-columns.drawer-open .drawer { grid-column: 1; grid-row: 2; height: min(560px, 70vh); }
-  body.reader-columns.tasks-open.drawer-open .drawer { grid-column: 2; }
   body.reader-columns:is(.tasks-open, .drawer-open) .reader { height: calc(100vh - var(--topbar) - 40px); }
 }
 

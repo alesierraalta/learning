@@ -3461,9 +3461,11 @@ test("the 37 tutor controls keep one home each and Enviar/Detener follow the tur
   await page.locator("#tutor-conversaciones > summary").click();
   await page.locator(".next-cta.interrupted").waitFor();
 
+  // El inventario de controles pertenece a la hoja, no a la conversación: desde «un solo
+  // cromo» el splitter es el borde del panel y la conversación es solo uno de sus cuerpos.
   const homes = new Map();
   const snapshot = async () => {
-    const rows = await page.evaluate(() => [...document.querySelectorAll(".drawer [data-control], .drawer [data-controls]")].flatMap((node) => {
+    const rows = await page.evaluate(() => [...document.querySelectorAll(".panel [data-control], .panel [data-controls]")].flatMap((node) => {
       const group = Number(node.dataset.group);
       const ids = node.dataset.control ? [node.dataset.control] : node.dataset.controls.trim().split(/\s+/);
       return ids.map((id) => ({ id, group }));
