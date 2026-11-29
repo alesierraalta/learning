@@ -266,6 +266,7 @@ bloque   : formula { kind, tokens[] { text }, focus?, tone? }
           cards   { kind, cards[] { label, value, note?, wrong?, wrongTone? }, focus?, tone? }
           rows    { kind, headings[], rows[] { label, cells[] }, focus?, tone? }
           numbers { kind, values[] { label, value, old? }, focusList[], tone? }
+          bars    { kind, bars[] { label, value, display? }, total? { label, value, display? }, focusList[], focus?, tone? }
           note    { kind, text, focus?, tone? }
 tono     : blue | green | red
 ```
@@ -316,6 +317,19 @@ gramática; sin deslizadores, sin recálculo y sin工具 hover.
 ```
 
 **Ejemplo resuelto (#399): cada paso con tarjetas lleva sus datos.** En un `example`, un paso que trae `cards` necesita, en ese mismo paso, un bloque `rows`, `numbers` o `formula` con el estado o los datos que cambian. Un paso de solo tarjetas falla aunque otro paso traiga datos, y el aviso nombra sus pasos. Lo mide `figurasFindings` (`internal/engine/standard_figuras.go`) y su espejo `tools/explain-check/rules/figuras.mjs`; `part-check` lo ejecuta. El gate solo mira que el bloque exista, no si los datos son correctos. Las notas (`note`) son texto y no cuentan como datos. Las demás formas no entran en esta regla.
+
+**Una cantidad que cambia se dibuja con barras, no con tarjetas (#495).** Un paso cuyos valores
+son cantidades de una sola unidad —dinero, conteos, porcentajes: la unidad va escrita en el
+propio valor, `900.000 USD`, `950k`, `47,4 %`— y cuyos únicos bloques son `cards` o `numbers` se
+rechaza con `cifras-en-cajas`. Cuatro tarjetas con un número dentro son cuatro celdas de tabla
+con borde: el lector ve la cifra, no el crecimiento. Lo que la parte explica es que la base sube
+de 900k a 950k y que el total llega al millón, y eso se ve en una barra, no en una tarjeta. La
+cantidad se dibuja como tal: `bars` —una fila por cifra, la misma escala en todos los pasos y el
+total anotado—, o el `xychart-beta` de Mermaid en material nuevo. La tarjeta es para un concepto
+con su valor (`{"label":"Base","value":"Oficial"}`); dos cifras de la misma unidad en un paso ya
+son una comparación, y una comparación se dibuja con barras. Lo mide `tools/explain-check.mjs`
+(`rules/cifras-en-cajas.mjs`, umbral 2) y su prueba usa el payload real rechazado,
+`tools/explain-check/fixtures/parte-3-presupuesto.md`.
 
 #### `<lk-lanes>` — recurso compartido a lo largo del tiempo
 

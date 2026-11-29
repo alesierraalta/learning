@@ -168,6 +168,32 @@ lk-guided > .lk-gd-error {
   background: var(--lk-gd-panel); padding: 14px 16px;
 }
 .lk-gd-note.lk-gd-focus { border-color: transparent; }
+/* Bars: one amount per bar on one ruler. The label and the amount keep a line of
+   their own above the track — never printed inside the coloured length, where a
+   short bar would cut them and the contrast would depend on the bar's size. */
+.lk-gd-bars { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.lk-gd-bar { display: flex; flex-direction: column; gap: 5px; padding: 6px 8px; border-radius: 8px; min-width: 0; }
+.lk-gd-bar-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 6px 12px; flex-wrap: wrap; min-width: 0;
+}
+.lk-gd-bar-label {
+  font-size: .78rem; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--lk-gd-muted); min-width: 0; overflow-wrap: anywhere;
+}
+.lk-gd-bar-value {
+  font-size: .98rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  min-width: 0; overflow-wrap: anywhere;
+}
+.lk-gd-bar-track {
+  display: block; height: 16px; border-radius: 4px;
+  background: var(--lk-gd-line); overflow: hidden;
+}
+.lk-gd-bar-fill { display: block; height: 100%; border-radius: 4px 0 0 4px; background: var(--lk-gd-focus); }
+.lk-gd-bar-total { border-top: 1px solid var(--lk-gd-line); border-radius: 0; margin-top: 2px; padding-top: 11px; }
+.lk-gd-bar-total .lk-gd-bar-label { color: var(--lk-gd-ink); font-weight: 700; }
+.lk-gd-bars .lk-gd-marked { background: var(--lk-gd-focus-bg); }
+.lk-gd-bars .lk-gd-quiet .lk-gd-bar-value { color: var(--lk-gd-muted); }
 
 /* The explanation is a plain caption, never a box titled «Narrador». */
 .lk-gd-caption {
@@ -217,7 +243,7 @@ lk-guided > .lk-gd-error {
   .lk-gd-stage { padding: 18px 26px 12px; }
   .lk-gd-blocks { flex-wrap: nowrap; }
   .lk-gd-formula { flex: 1 1 60%; }
-  .lk-gd-card-grid, .lk-gd-rows, .lk-gd-num-grid { flex: 1 1 40%; }
+  .lk-gd-card-grid, .lk-gd-rows, .lk-gd-num-grid, .lk-gd-bars { flex: 1 1 40%; }
 }
 @media (max-width: 640px) {
   .lk-gd-stage { padding: 16px; min-height: 300px; }

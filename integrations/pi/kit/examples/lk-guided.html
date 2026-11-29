@@ -101,10 +101,14 @@
         {
           "title": "Resultado",
           "label": "8 · Resultado",
-          "caption": "Cinco años de interés compuesto dan 161,05 €.",
+          "caption": "Del capital inicial de 100 € salen 150 € con interés simple y 161,05 € con compuesto.",
           "blocks": [
             { "kind": "formula", "tokens": [{ "text": "C = 161,05 €" }], "focus": 0, "tone": "green" },
-            { "kind": "note", "text": "Con interés simple serían 150 €: la diferencia son los intereses de los intereses." }
+            { "kind": "bars", "tone": "green", "focusList": [2], "bars": [
+              { "label": "Capital inicial", "value": 100, "display": "100,00 €" },
+              { "label": "Interés simple", "value": 150, "display": "150,00 €" },
+              { "label": "Interés compuesto", "value": 161.05, "display": "161,05 €" }
+            ] }
           ]
         }
       ]
