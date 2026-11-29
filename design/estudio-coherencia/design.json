@@ -12,7 +12,7 @@
     },
     {
       "file": "02-dos-planos.html",
-      "title": "Dos planos, un filete",
+      "title": "Tres planos, un filete",
       "tradeoff": "Menos materiales: la jerarquía la hacen los tres planos de studio.css y un filete, sin tarjetas, sombras ni píldoras. El precio es que una lista densa se lee más plana y depende del espaciado y del filete para no confundir filas.",
       "width": 1440,
       "height": 900

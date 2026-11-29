@@ -93,7 +93,7 @@ h1{margin:0 0 12px;font:600 34px/1.15 var(--serif);letter-spacing:-.01em}
 .discovered{margin-top:14px;border:1px solid var(--line);border-left:3px solid var(--blue);padding:14px 16px;background:var(--soft2)}
 .discovered h3{margin:0 0 4px;font:600 15px/1.3 var(--sans);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .discovered p{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:var(--slate)}
-.discovered .actions{display:flex;gap:10px;align-items:center}
+.discovered-actions{display:flex;gap:10px;align-items:center}
 
 .tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border:1px solid;font:600 10.5px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
 .tag[data-state="done"]{color:var(--green);border-color:var(--green);background:var(--green-s)}
@@ -260,7 +260,7 @@ h1{margin:0 0 12px;font:600 34px/1.15 var(--serif);letter-spacing:-.01em}
     <div class="discovered">
       <h3>Casos límite <span class="tag" data-state="new">Descubierto por tu uso</span></h3>
       <p>Tu propia telemetría sugiere un aspecto nuevo: 3 respuestas, 1 acierto en esta categoría. No se aplica hasta que lo añadas.</p>
-      <div class="actions">
+      <div class="discovered-actions">
         <button class="btn small">Añadir a mis aspectos</button>
         <button class="btn small quiet">Ahora no</button>
       </div>
@@ -288,7 +288,7 @@ h1{margin:0 0 12px;font:600 34px/1.15 var(--serif);letter-spacing:-.01em}
 </div>
 
 <script>
-document.querySelectorAll('.seg [role="group"], .seg').forEach((group) => {
+document.querySelectorAll('.seg').forEach((group) => {
   group.querySelectorAll("button:not([disabled])").forEach((b) =>
     b.addEventListener("click", () => {
       group.querySelectorAll("button").forEach((o) => o.setAttribute("aria-pressed", "false"));

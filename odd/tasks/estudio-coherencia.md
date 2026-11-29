@@ -12,7 +12,7 @@ S3. The human approved re-syncing `design/system.md` before designing.
 
 S4. Every artboard is one self-contained HTML file: inline CSS, JS and SVG; system font stacks only; no external URL, CDN, remote font, image or script.
 
-S5. Real content, never lorem ipsum: topic «Aprendizaje por refuerzo» (`content/aprendizaje-por-refuerzo/plan.json`), parts p1–p6 («El problema que solo existe en el tiempo», «Las cinco piezas», «Un paso completo», «Los cuatro conceptos que se confunden», «Explorar o explotar»).
+S5. Real content, never lorem ipsum: topic «Aprendizaje por refuerzo» (`content/aprendizaje-por-refuerzo/plan.json`), parts p1–p6 («El problema que solo existe en el tiempo», «Las cinco piezas», «Un paso completo», «Los cuatro conceptos que se confunden», «Explorar o explotar», «El retorno y el descuento»).
 
 S6. Every value comes from `design/system.md`; no direction invents a token, colour or font.
 
