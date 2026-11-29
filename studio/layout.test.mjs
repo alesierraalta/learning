@@ -137,7 +137,19 @@ test("home library uses editorial cards and retains tutorial and quick note acti
   await card.waitFor();
   assert.equal(await card.evaluate((el) => getComputedStyle(el).borderRadius), "0px");
   assert.equal(await page.locator(".home-page .topic-card").first().getByRole("button", { name: "Panorama del tema" }).count(), 1, "panorama action remains inside its library card");
-  assert.equal(await page.locator(".home-page .hero .continue").evaluate((el) => getComputedStyle(el).borderStyle), "solid");
+  // T5 / dirección 02: the library row and the continuation are ruled blocks on the paper,
+  // not boxes. Both keep one solid filete under them and give up the frame, the fill and the
+  // radius that used to make them cards; the pin is the edge plus the box they no longer have.
+  const row = await page.locator(".home-page .topic-card").first().evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { under: style.borderBottomStyle, top: style.borderTopStyle, side: style.borderLeftStyle, background: style.backgroundColor, radius: style.borderRadius };
+  });
+  assert.deepEqual(row, { under: "solid", top: "none", side: "none", background: "rgba(0, 0, 0, 0)", radius: "0px" }, "a library topic is a ruled row, not a card");
+  const continuation = await page.locator(".home-page .hero .continue").evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { under: style.borderBottomStyle, top: style.borderTopStyle, side: style.borderLeftStyle, radius: style.borderRadius };
+  });
+  assert.deepEqual(continuation, { under: "solid", top: "none", side: "none", radius: "0px" }, "the continuation is a ruled block, not a box");
   await page.getByRole("button", { name: "Ver el tutorial" }).click();
   assert.equal(await page.locator(".deck").count(), 1);
   await page.keyboard.press("Escape");

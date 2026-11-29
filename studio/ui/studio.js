@@ -480,6 +480,12 @@
     final: "cierre",
   };
   const TONE = { you: "var(--amber)", tutor: "var(--blue)", alert: "var(--red)", done: "var(--green)", test: "var(--muted)" };
+  /**
+   * The same five tones, in the names of the one state family the stylesheet draws
+   * (`studio.css`, «una sola familia de estado»): the row says its state with a tag
+   * and the tags take their colours from the tokens, never from the view.
+   */
+  const TONE_STATE = { you: "turn", tutor: "live", alert: "error", done: "done", test: "queued" };
   /** The same words the topic view and the reader show when a regeneration was rolled back (#393). */
   const ROLLBACK_NOTICE = "La última regeneración no se completó: se mantiene la versión anterior";
   const partIndex = (topic, id) => topic.parts.findIndex((p) => p.id === id);
@@ -1300,7 +1306,7 @@
                   { class: "card reveal", type: "button", style: `--i:${i + 2};--tone:${TONE[s.tone]}`, onclick: () => go(`#/tema/${t.id}`) },
                   topicTag(t, s.tone),
                   h("h3", {}, t.title),
-                  h("span", { class: "status" }, s.label),
+                  h("span", { class: "tag", "data-state": TONE_STATE[s.tone] ?? "queued" }, s.label),
                   h("div", { class: "foot" }, progress(t)),
                 ),
                 btn("Panorama del tema", () => openPanorama(t.id, "#/"), "btn small ghost", "map"),
@@ -1469,7 +1475,7 @@
     stage.replaceChildren(
       h(
         "div",
-        { class: "page" },
+        { class: "page topic-page" },
         h(
           "section",
           { class: "topic-head" },
