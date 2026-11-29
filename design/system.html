@@ -2,421 +2,1029 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<title>Estudio — un solo sistema · tablero de tokens</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sistema visual del Estudio · #355</title>
+<meta name="color-scheme" content="light">
 <style>
-  :root {
-    /* Colores: todos declarados en design/system.md con su ruta de origen. */
-    --paper: #ffffff;
-    --ink: #0F2E3D;
-    --slate: #3F5B69;
-    --meta: #555555;
-    --muted: rgba(15, 46, 61, .62);
-    --line: rgba(15, 46, 61, .18);
-    --soft: #F6F7F7;
-    --soft2: #FAFBFB;
-    --blue: #004276;
-    --blue-s: #E7EDF2;
-    --green: #21594F;
-    --green-s: #E9F0EE;
-    --amber: #8A6B3F;
-    --amber-s: #F4EFE7;
-    --red: #DD4A68;
-    --red-s: #FBEAEE;
-    --gold: #a67f59;
-    --mark: #b3d4fc;
-    --on-ink: #ffffff;
-    --night-paper: #0D191F;
-    --night-ink: #E4EDF1;
-    --night-blue: #8FC2E3;
-    --night-soft: #142228;
-    --night-soft2: #111E24;
-    --kit-paper: #0E1A20;
-    --kit-ink: #E3EBEF;
-    --kit-blue: #8FC0E0;
-    --shadow-hard: rgba(15, 23, 42, .14);
-    --shadow-soft: rgba(15, 23, 42, .12);
+/* ==========================================================================
+   Tablero de tokens. Una sola hoja, nada externo: todo valor sale de
+   design/system.md (sincronizado 2026-11-29 desde 8 hojas de estilo).
+   ========================================================================== */
+:root{
+  color-scheme: light;
+  /* luz — studio.css:5-24 */
+  --ink:#0F2E3D; --slate:#3F5B69; --slate2:#5A7481; --muted:rgba(15, 46, 61, .70);
+  --meta:#555555; --line:rgba(15, 46, 61, .18); --soft:#F6F7F7; --soft2:#FAFBFB;
+  --paper:#ffffff; --blue:#004276; --blue-s:#E7EDF2; --green:#21594F; --green-s:#E9F0EE;
+  --amber:#8A6B3F; --amber-s:#F4EFE7; --red:#DD4A68; --red-s:#FBEAEE; --gold:#a67f59;
+  --on-ink:#ffffff; --accent:var(--blue);
+  /* tipografía — studio.css:31-33 */
+  --serif:"Liberation Serif", "DejaVu Serif", "Hoefler Text", Georgia, "Times New Roman", Times, serif;
+  --sans:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono:"Liberation Mono", "DejaVu Sans Mono", Consolas, monospace;
+  /* medidas declaradas — studio.css:26-36, 739, 1065 */
+  --ctl-radius:0px; --space:8px; --gutter:48px; --ctl:40px; --topbar:64px;
+  --ease:cubic-bezier(.2, .8, .2, 1);
+}
+[data-theme="night"]{
+  color-scheme: dark;
+  /* noche — studio.css:1096-1114 */
+  --ink:#E4EDF1; --slate:#B7C9D1; --slate2:#92A8B2; --muted:rgba(228, 237, 241, .62);
+  --meta:#9AAFB8; --line:rgba(228, 237, 241, .16); --soft:#142228; --soft2:#111E24;
+  --paper:#0D191F; --blue:#8FC2E3; --blue-s:#12242F; --green:#83C7B0; --green-s:#11241E;
+  --amber:#DCBB8C; --amber-s:#241E15; --red:#EE8FA5; --red-s:#2A151C; --gold:#D8B892;
+  --on-ink:#0D191F;
+}
+/* studio.css:1065: en puntero grueso el control sube a 44px. */
+@media (pointer: coarse){ :root{ --ctl:44px; } }
 
-    --serif: "Liberation Serif", "DejaVu Serif", "Hoefler Text", Georgia, "Times New Roman", Times, serif;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --mono: "Liberation Mono", "DejaVu Sans Mono", Consolas, monospace;
+*,*::before,*::after{ box-sizing:border-box; }
+html{ background:var(--soft2); }
+body{
+  margin:0 auto; width:1440px; background:var(--paper); color:var(--ink);
+  font:400 14px/1.6 var(--sans); font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+h1,h2,h3{ margin:0; font-family:var(--serif); font-weight:400; letter-spacing:-.01em; }
+p{ margin:0; }
+code,kbd,samp,output{ font-family:var(--mono); font-variant-numeric:tabular-nums; }
+a{ color:var(--blue); text-decoration:underline; text-underline-offset:2px; text-decoration-thickness:1px; }
+:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; }
+::selection{ background:var(--blue-s); color:var(--ink); }
+.sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+.skip{ position:absolute; left:16px; top:-64px; z-index:9; padding:8px 16px; background:var(--ink); color:var(--paper); font-size:12px; text-decoration:none; }
+.skip:focus{ top:16px; }
 
-    /* Parámetros: rangos derivados de los valores documentados. */
-    --space-step: 8px;
-    --radius: 8px;
-    --control-h: 40px;
-    --type-ratio: 1.25;
-    --fs-base: 16px;
-    --fs-down: calc(var(--fs-base) / var(--type-ratio));
-    --fs-up: calc(var(--fs-base) * var(--type-ratio));
-    --fs-up2: calc(var(--fs-base) * var(--type-ratio) * var(--type-ratio));
-    --fs-up3: calc(var(--fs-base) * var(--type-ratio) * var(--type-ratio) * var(--type-ratio));
-  }
+/* --- cabecera ----------------------------------------------------------- */
+.hd{ padding:var(--gutter) var(--gutter) 40px; border-bottom:1px solid var(--line); }
+.kick{ font:400 12px/1.6 var(--mono); letter-spacing:.16em; text-transform:uppercase; color:var(--slate2); }
+h1{ font-size:48px; line-height:1.2; margin:16px 0; }
+.sub{ color:var(--slate); max-width:78ch; }
+.stats{ list-style:none; margin:32px 0 0; padding:0; display:grid; gap:1px; background:var(--line); border:1px solid var(--line); grid-template-columns:repeat(6,minmax(0,1fr)); }
+.stats li{ background:var(--paper); padding:16px; }
+.stats b{ display:block; font:400 34px/1.2 var(--serif); letter-spacing:-.01em; }
+.stats span{ display:block; margin-top:8px; font-size:12px; line-height:1.5; color:var(--slate); }
+.verdict{ margin-top:32px; padding-left:16px; border-left:2px solid var(--red); font:400 26px/1.3 var(--serif); }
+.verdict em{ font-style:normal; color:var(--slate); }
 
-  * { box-sizing: border-box; }
-  html { background: var(--soft); }
-  body { margin: 0; color: var(--ink); background: var(--soft); font: 16px/1.5 var(--sans); }
-  h1, h2, h3, h4, p, ul, ol { margin-top: 0; }
-  h1, h2, h3, h4 { font-family: var(--serif); font-weight: 400; }
-  h1 { font-size: var(--fs-up3); line-height: 1.1; margin-bottom: 8px; }
-  h2 { font-size: var(--fs-up2); line-height: 1.2; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid var(--line); }
-  h3 { font-size: var(--fs-up); line-height: 1.25; margin-bottom: 8px; }
-  p { margin-bottom: 12px; }
-  code { font-family: var(--mono); font-size: .9em; }
-  a { color: var(--blue); }
-  :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+/* --- secciones ---------------------------------------------------------- */
+section{ padding:var(--gutter); border-top:1px solid var(--line); }
+.sh-n{ display:block; font:400 12px/1.6 var(--mono); letter-spacing:.16em; color:var(--slate2); margin-bottom:8px; }
+h2{ font-size:34px; line-height:1.2; }
+.lead{ margin-top:8px; max-width:80ch; color:var(--slate); }
+.note{ margin-top:16px; max-width:80ch; font-size:12px; line-height:1.5; color:var(--slate2); }
+.note b{ color:var(--ink); font-weight:600; }
+.block{ margin-top:32px; }
 
-  .artboard { width: 1440px; margin: 0 auto; padding: 40px 56px 72px; background: var(--paper); border: 1px solid var(--line); }
-  .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding-bottom: 24px; border-bottom: 3px solid var(--ink); }
-  .masthead .eyebrow { font: 700 11px/1.4 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--slate); margin-bottom: 8px; }
-  .masthead p { max-width: 62ch; color: var(--slate); margin-bottom: 0; }
-  .stamp { font: 700 11px/1.4 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); border: 1px solid var(--ink); padding: 8px 12px; white-space: nowrap; }
+/* --- 02 paleta ---------------------------------------------------------- */
+.pals{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border:1px solid var(--line); }
+.pal{ padding:24px 20px; background:var(--paper); color:var(--ink); }
+.pal + .pal{ border-left:1px solid var(--line); }
+.pal-h{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:16px; font:400 12px/1.5 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--slate2); }
+.tks{ list-style:none; margin:0; padding:0; }
+.tk{ display:grid; grid-template-columns:24px minmax(72px,1fr) minmax(0,30%) 64px; gap:8px; align-items:center; padding:4px 0; font:400 12px/1.6 var(--mono); }
+.sw{ width:24px; height:24px; border:1px solid var(--line); }
+.tn{ color:var(--ink); }
+.tv{ color:var(--slate); }
+.tr{ text-align:right; color:var(--slate); }
+.tk[data-ref] .tr{ color:var(--slate2); }
 
-  main { display: grid; gap: 40px; margin-top: 36px; }
-  .panel { border: 1px solid var(--line); padding: 24px 26px; }
-  .panel > p:last-child { margin-bottom: 0; }
-  .hint { color: var(--slate); font-size: 13px; line-height: 1.5; }
-  .source { font: 12px/1.5 var(--mono); color: var(--slate); }
+/* --- 03 las copias ------------------------------------------------------ */
+.copies{ width:100%; border-collapse:collapse; table-layout:fixed; }
+.copies caption{ caption-side:top; text-align:left; font-size:12px; line-height:1.5; color:var(--slate); padding-bottom:16px; }
+.copies th,.copies td{ text-align:left; vertical-align:top; border-bottom:1px solid var(--line); padding:8px; }
+.copies thead th{ font:400 12px/1.5 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--slate2); border-bottom:1px solid var(--line); }
+.copies thead th.ref{ color:var(--ink); }
+.copies tbody th{ font-weight:600; font-size:14px; line-height:1.3; }
+.copies tbody th code{ display:block; font-weight:400; font-size:12px; color:var(--slate2); margin-top:4px; }
+.cell{ border-left:2px solid transparent; }
+.cell .cn{ display:block; font:400 12px/1.4 var(--mono); color:var(--slate2); word-break:break-word; }
+.cell .cv{ display:block; font:400 14px/1.4 var(--mono); color:var(--ink); word-break:break-word; margin-top:4px; }
+.cell .cr{ display:block; font:400 12px/1.4 var(--mono); color:var(--slate); margin-top:4px; }
+.cell.diff{ border-left:2px solid var(--red); background:var(--red-s); }
+.cell.diff .cn{ color:var(--slate); }
+.cell.diff .cr{ color:var(--ink); }
+.cell.gone{ border-left:2px dashed var(--slate2); background:var(--soft); }
+.cell.gone .cv{ color:var(--slate2); }
+.ct{ text-align:right; font:400 12px/1.5 var(--mono); }
+.ct b{ display:block; font-size:20px; line-height:1.2; font-family:var(--serif); font-weight:400; }
+.ct span{ display:block; color:var(--slate); }
+.ct em{ display:block; font-style:normal; color:var(--slate2); margin-top:4px; }
+.copies tfoot td{ font-size:12px; color:var(--slate); border-bottom:0; padding-top:16px; }
+.legend{ display:flex; flex-wrap:wrap; gap:24px; margin-top:16px; font-size:12px; color:var(--slate); }
+.legend span{ display:inline-flex; align-items:center; gap:8px; }
+.legend i{ display:block; width:24px; height:12px; border-left:2px solid var(--red); background:var(--red-s); }
+.legend i.d{ border-left:2px dashed var(--slate2); background:var(--soft); }
+.legend i.s{ border-left:2px solid var(--line); background:var(--paper); }
 
-  .params { border-color: var(--ink); }
-  .knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; margin-top: 18px; }
-  .knob { display: flex; flex-direction: column; gap: 8px; }
-  .knob label { font-weight: 700; font-size: 13px; }
-  .knob output { font: 700 13px/1.4 var(--mono); color: var(--blue); }
-  .knob input[type="range"] { width: 100%; accent-color: var(--blue); min-height: var(--control-h); }
-  .knob .range { font: 11px/1.4 var(--mono); color: var(--slate); }
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
-  #copy-status { margin: 0; font-weight: 700; color: var(--green); }
-  #prompt-fallback { display: grid; gap: 6px; width: 100%; margin-top: 8px; font-size: 13px; }
-  #prompt-fallback[hidden] { display: none; }
-  #prompt-out { width: 100%; min-height: 110px; padding: 10px 12px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font: 13px/1.5 var(--mono); resize: vertical; }
+/* --- 04 la escala ------------------------------------------------------- */
+.scale{ display:grid; gap:24px; }
+.sc{ display:grid; grid-template-columns:96px minmax(0,20%) minmax(0,1fr); gap:24px; align-items:start; padding-top:24px; border-top:1px solid var(--line); }
+.sc:first-child{ border-top:0; padding-top:0; }
+.sc-n{ font:400 34px/1.2 var(--serif); letter-spacing:-.01em; }
+.sc-n small{ display:block; font:400 12px/1.5 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--slate2); }
+.sc-l{ font:400 12px/1.6 var(--mono); color:var(--slate); }
+.sc-l b{ display:block; color:var(--ink); font-weight:400; font-size:14px; font-family:var(--sans); margin-bottom:8px; }
+.sc-l span{ display:block; }
+.sc-l i{ font-style:normal; color:var(--slate2); }
+.ticks{ display:flex; flex-wrap:wrap; gap:4px; }
+.tick{ width:4px; height:12px; background:var(--slate2); }
 
-  .swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 14px; list-style: none; padding: 0; }
-  .swatches li { min-width: 0; }
-  .swatch { display: block; height: 54px; border: 1px solid var(--line); background: var(--swatch); }
-  .swatch.dark { display: grid; place-items: center; color: var(--night-ink); font: 700 12px/1.4 var(--sans); }
-  .swatch.on-light { color: var(--night-paper); }
-  .swatches b { display: block; margin-top: 6px; font: 700 12px/1.4 var(--sans); }
-  .swatches span { display: block; font: 11px/1.4 var(--mono); color: var(--slate); overflow-wrap: anywhere; }
+/* --- 05 tipografía ------------------------------------------------------ */
+.stacks{ display:grid; gap:24px; border:1px solid var(--line); }
+.stack{ display:grid; grid-template-columns:96px minmax(0,1fr); gap:24px; padding:24px; border-top:1px solid var(--line); }
+.stack:first-child{ border-top:0; }
+.stack-n{ font:400 12px/1.6 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--slate2); }
+.stack-v{ font:400 12px/1.6 var(--mono); color:var(--slate); word-break:break-word; }
+.stack-s{ margin-top:16px; font-size:26px; line-height:1.3; }
+.voices{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; margin-top:32px; }
+.voice{ border:1px solid var(--line); padding:24px; background:var(--paper); }
+.voice-h{ display:flex; justify-content:space-between; gap:8px; font:400 12px/1.5 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--slate2); margin-bottom:16px; }
+.voice p{ font-size:20px; line-height:1.5; }
+.v-serif p{ font-family:var(--serif); }
+.v-atk p{ font-family:"Atkinson Hyperlegible", "DejaVu Sans", Arial, sans-serif; }
+.v-atk{ background:var(--soft); }
 
-  .type-grid { display: grid; grid-template-columns: 150px minmax(0, 1fr) 120px; gap: 10px 20px; align-items: baseline; }
-  .type-grid .kind { font: 700 12px/1.4 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--slate); }
-  .type-grid .sample { overflow-wrap: anywhere; }
-  .type-grid .metric { text-align: right; font: 12px/1.4 var(--mono); color: var(--slate); }
-  .serif { font-family: var(--serif); }
-  .sans { font-family: var(--sans); }
-  .mono { font-family: var(--mono); }
+/* --- 06 radio, sombra, movimiento --------------------------------------- */
+.radii{ display:flex; flex-wrap:wrap; gap:24px; }
+.rad{ width:96px; }
+.rad i{ display:block; width:96px; height:96px; background:var(--blue-s); border:1px solid var(--blue); }
+.rad b{ display:block; margin-top:8px; font:400 14px/1.4 var(--mono); }
+.rad span{ display:block; font-size:12px; line-height:1.5; color:var(--slate2); }
+.shadows{ display:flex; flex-wrap:wrap; gap:24px; padding:48px; border:1px solid var(--line); background:var(--soft2); }
+.sdw{ width:240px; }
+.sdw i{ display:block; width:240px; height:96px; background:var(--paper); border:1px solid var(--line); }
+.sdw b{ display:block; margin-top:16px; font:400 12px/1.5 var(--mono); word-break:break-word; }
+.sdw span{ display:block; margin-top:4px; font-size:12px; line-height:1.5; color:var(--slate); }
+.motion{ display:grid; grid-template-columns:minmax(0,20%) minmax(0,1fr); gap:24px; align-items:center; padding:24px; border:1px solid var(--line); }
+.motion-l{ font:400 12px/1.6 var(--mono); color:var(--slate); word-break:break-word; }
+.track{ position:relative; height:64px; background:var(--soft); border:1px solid var(--line); }
+.carrier{ position:absolute; top:50%; left:12px; width:calc(100% - 48px); height:24px; margin-top:-12px; animation:glide 2400ms var(--ease) infinite alternate; }
+.dot{ display:block; width:24px; height:24px; background:var(--blue); border:1px solid var(--ink); }
+@keyframes glide{
+  from{ transform:translateX(0); }
+  to{ transform:translateX(100%); }
+}
 
-  .scale { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
-  .scale figure { margin: 0; text-align: center; }
-  .scale .bar { display: block; width: calc(var(--space-step) * var(--n)); height: 26px; background: var(--blue-s); border: 1px solid var(--blue); }
-  .scale figcaption { margin-top: 6px; font: 11px/1.4 var(--mono); color: var(--slate); }
-  .radii { display: flex; flex-wrap: wrap; gap: 16px; }
-  .radii figure { margin: 0; text-align: center; }
-  .radii .box { width: 96px; height: 64px; border: 2px solid var(--ink); background: var(--soft2); border-radius: calc(var(--radius) * var(--n)); }
-  .radii figcaption { margin-top: 6px; font: 11px/1.4 var(--mono); color: var(--slate); }
+/* --- 07 componentes ----------------------------------------------------- */
+.panels{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; }
+.panel{ border:1px solid var(--line); }
+.panel-h{ padding:8px 16px; border-bottom:1px solid var(--line); font:400 12px/1.6 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--slate2); }
+.screen{ background:var(--paper); color:var(--ink); }
+.topbar{ display:flex; align-items:center; gap:8px; min-height:var(--topbar); padding:0 16px; border-bottom:1px solid var(--line); }
+.brand{ font:400 20px/1.2 var(--serif); margin-right:8px; }
+.tabs{ display:flex; gap:16px; font-size:14px; }
+.tab{ color:var(--slate); text-decoration:none; }
+.tab:hover{ color:var(--ink); }
+.tab[aria-current]{ color:var(--ink); text-decoration:underline; text-underline-offset:4px; }
+.topbar .chip{ margin-left:auto; }
+.screen-body{ padding:16px; display:grid; gap:16px; }
+.row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:var(--ctl); padding:0 16px; border:1px solid transparent;
+  border-radius:var(--ctl-radius); background:transparent; color:var(--ink);
+  font:600 14px/1.2 var(--sans); cursor:pointer;
+  transition:background-color 120ms var(--ease), color 120ms var(--ease), transform 120ms var(--ease), box-shadow 120ms var(--ease);
+}
+.btn:hover{ transform:translateY(-1px); }
+.btn:active{ transform:translateY(1px); }
+.btn-primary{ background:var(--blue); color:var(--on-ink); }
+.btn-primary:hover{ background:var(--ink); color:var(--paper); }
+.btn-soft{ background:var(--paper); border-color:var(--slate2); }
+.btn-soft:hover{ background:var(--soft); }
+.btn-ghost{ color:var(--blue); }
+.btn-ghost:hover{ background:var(--blue-s); }
+.btn-danger{ background:var(--red-s); border-color:var(--red); }
+.btn-sm{ min-height:32px; padding:0 12px; font-size:12px; }
+.chip{
+  display:inline-flex; align-items:center; min-height:24px; padding:0 8px;
+  border:1px solid var(--line); border-radius:var(--ctl-radius); background:var(--soft);
+  color:var(--slate); font:600 12px/1 var(--sans); letter-spacing:.12em; text-transform:uppercase;
+}
+.field-l{ display:block; font:600 12px/1.6 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--slate); }
+.inp{
+  display:block; width:100%; margin-top:4px; min-height:var(--ctl); padding:0 12px;
+  border:1px solid var(--slate2); border-radius:var(--ctl-radius);
+  background:var(--paper); color:var(--ink); font:400 14px/1.4 var(--mono);
+}
+.inp:focus-visible{ border-color:var(--blue); }
+.hint{ margin-top:8px; font-size:12px; line-height:1.5; color:var(--slate2); }
+.card{
+  background:var(--paper); border:1px solid var(--line); border-radius:var(--ctl-radius);
+  padding:16px; box-shadow:8px 8px 0 rgba(15, 23, 42, .14);
+}
+[data-theme="night"] .card{ box-shadow:none; }
+.card-k{ font:400 12px/1.6 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--slate2); }
+.card-t{ margin-top:4px; font-size:20px; line-height:1.3; }
+.card-p{ margin-top:8px; color:var(--slate); }
+.card-f{ display:flex; align-items:center; gap:8px; margin-top:16px; }
+.card-f .link{ margin-left:auto; font-size:12px; }
+.callout{ border:1px solid var(--line); border-left:2px solid var(--blue); padding:12px 16px; background:var(--blue-s); color:var(--ink); }
+.callout b{ display:block; font:600 12px/1.6 var(--sans); letter-spacing:.12em; text-transform:uppercase; }
+.callout p{ margin-top:4px; }
+.badges{ display:flex; flex-wrap:wrap; gap:8px; }
+.badge{
+  display:inline-flex; align-items:center; gap:8px; min-height:24px; padding:0 8px;
+  border:1px solid var(--line); border-left:2px solid var(--slate2); border-radius:var(--ctl-radius);
+  background:var(--soft); color:var(--ink);
+  font:600 12px/1 var(--sans); letter-spacing:.12em; text-transform:uppercase;
+}
+.b-hecho{ border-left-color:var(--green); background:var(--green-s); }
+.b-turno{ border-left-color:var(--blue); background:var(--blue-s); }
+.b-error{ border-left-color:var(--red); background:var(--red-s); }
+.b-cola{ border-left-color:var(--amber); background:var(--amber-s); }
+.b-vacio{ border-left-color:var(--line); background:var(--paper); color:var(--slate); }
 
-  .shadow-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-  .shadow-row article { padding: 18px; border: 1px solid var(--line); min-height: 100px; }
-  .shadow-row .hard { box-shadow: 8px 8px 0 var(--shadow-hard); }
-  .shadow-row .small { box-shadow: 4px 4px 0 var(--shadow-soft); }
-  .shadow-row .focus { box-shadow: 0 0 0 4px var(--blue-s); }
-  .shadow-row h3 { margin-bottom: 4px; }
-  .shadow-row p { margin: 0; font: 12px/1.5 var(--mono); color: var(--slate); }
+/* --- 08 mandos ---------------------------------------------------------- */
+.knobs{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:48px; align-items:start; }
+.knob + .knob{ margin-top:8px; }
+.knob-l{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; font:600 12px/1.6 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--slate); }
+.knob-l output{ font:400 14px/1.4 var(--mono); letter-spacing:0; color:var(--ink); }
+.knob-e{ display:block; font-size:12px; line-height:1.5; color:var(--slate2); }
+input[type=range]{
+  -webkit-appearance:none; appearance:none; display:block; width:100%; height:44px;
+  margin:0; padding:0; background:transparent; cursor:pointer;
+}
+input[type=range]::-webkit-slider-runnable-track{ height:4px; background:var(--soft); border:1px solid var(--line); border-radius:var(--ctl-radius); }
+input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:24px; height:24px; margin-top:-10px; border:1px solid var(--ink); border-radius:var(--ctl-radius); background:var(--paper); }
+input[type=range]::-moz-range-track{ height:4px; background:var(--soft); border:1px solid var(--line); }
+input[type=range]::-moz-range-thumb{ width:24px; height:24px; border:1px solid var(--ink); border-radius:var(--ctl-radius); background:var(--paper); }
+.knob-foot{ margin-top:24px; padding-top:24px; border-top:1px solid var(--line); }
+.status{ margin-top:8px; min-height:24px; font-size:12px; color:var(--slate); }
+.status[data-ok]{ color:var(--green); font-weight:600; }
+.status[data-fail]{ color:var(--ink); font-weight:600; }
+.prompt-box{ margin-top:8px; width:100%; padding:8px 12px; border:1px solid var(--slate2); border-radius:var(--ctl-radius); background:var(--soft); color:var(--ink); font:400 12px/1.6 var(--mono); }
+.demo{ background:var(--paper); border:1px solid var(--line); padding:var(--dspace,8px); }
+.demo-h{ font:400 12px/1.6 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--slate2); margin-bottom:var(--dspace,8px); }
+.demo > * + *{ margin-top:var(--dspace,8px); }
+.demo .demo-t4{ font:400 var(--dt4,26.4px)/1.2 var(--serif); }
+.demo .demo-t2{ font:400 var(--dt2,15.6px)/1.5 var(--sans); color:var(--slate); }
+.demo .demo-t1{ font:400 var(--dt1,12px)/1.6 var(--mono); color:var(--slate2); letter-spacing:.12em; text-transform:uppercase; }
+.demo .btn,.demo .chip,.demo .inp,.demo .card,.demo .callout{ border-radius:var(--drad,0px); }
+.demo .btn,.demo .inp{ min-height:var(--dctl,40px); }
+.demo .card{ box-shadow:none; padding:var(--dspace,8px); }
+.demo .card-f{ gap:var(--dspace,8px); margin-top:var(--dspace,8px); }
 
-  .component-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; }
-  .component-grid section { border: 1px solid var(--line); padding: 18px; min-height: 132px; }
-  .component-grid h3 { font-size: var(--fs-base); margin-bottom: 14px; }
-  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* --- pie ---------------------------------------------------------------- */
+.ft{ padding:32px var(--gutter) var(--gutter); border-top:1px solid var(--line); font-size:12px; line-height:1.6; color:var(--slate2); max-width:80ch; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control-h); padding: 8px 16px; border: 2px solid var(--ink); border-radius: calc(var(--radius) / 2); background: var(--paper); color: var(--ink); font: 700 13px/1.2 var(--sans); cursor: pointer; transition: background .12s, color .12s; }
-  .btn:hover { background: var(--soft); }
-  .btn.primary { background: var(--blue); border-color: var(--blue); color: var(--on-ink); }
-  .btn.primary:hover { background: var(--slate); border-color: var(--slate); }
-  .btn.ghost { border-color: transparent; background: transparent; color: var(--slate); }
-  .btn.ghost:hover { border-color: var(--line); background: var(--paper); }
-  .icon-btn { display: inline-grid; place-items: center; width: var(--control-h); height: var(--control-h); padding: 0; border: 2px solid var(--line); border-radius: calc(var(--radius) / 2); background: var(--paper); color: var(--slate); cursor: pointer; }
-  .icon-btn svg { width: 20px; height: 20px; }
-  .chip { display: inline-flex; align-items: center; min-height: calc(var(--control-h) - 8px); padding: 6px 13px; border: 2px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--slate); font: 700 12px/1.2 var(--sans); }
-  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
-  .field { display: grid; gap: 6px; font: 700 11px/1.4 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--slate); }
-  .field input { min-height: var(--control-h); padding: 8px 12px; border: 1px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font: 14px/1.4 var(--mono); letter-spacing: 0; text-transform: none; }
-  .callout { margin: 0; padding: 14px 0 14px 18px; border-left: 3px solid var(--blue); background: var(--amber-s); }
-  .callout h4 { margin: 0 0 4px; font: 700 12px/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
-  .callout p { margin: 0; font-family: var(--serif); }
-
-  .conflicts { background: var(--amber-s); border-color: var(--amber); }
-  .conflicts ol { margin: 0; padding-left: 22px; }
-  .conflicts li { margin-bottom: 6px; }
-  footer { margin-top: 32px; padding-top: 16px; border-top: 2px solid var(--ink); color: var(--slate); font-size: 12px; }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  }
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{ animation:none !important; transition:none !important; }
+  .dot{ transform:none; }
+  .carrier{ transform:translateX(50%); animation:none !important; }
+  .btn:hover,.btn:active{ transform:none; }
+}
 </style>
 </head>
 <body>
-<div class="artboard">
-  <header class="masthead">
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<header class="hd">
+  <p class="kick">Estudio · tablero de tokens</p>
+  <h1>Estudio — un solo sistema</h1>
+  <p class="sub">
+    Sincronizado el <strong>29 de noviembre de 2026</strong> desde <strong>8 hojas de estilo</strong>
+    (4.088 líneas). Ninguna hoja fue editada: cada valor de este tablero es el que las hojas
+    declaran, en la línea que <code>design/system.md</code> nombra.
+  </p>
+  <ul class="stats">
+    <li><b>168</b><span>nombres de token</span></li>
+    <li><b>8</b><span>hojas de estilo</span></li>
+    <li><b>386</b><span>declaraciones</span></li>
+    <li><b>92</b><span>valores distintos de font-size</span></li>
+    <li><b>196</b><span>valores distintos de padding</span></li>
+    <li><b>19</b><span>valores distintos de border-radius</span></li>
+  </ul>
+  <p class="verdict">El producto se dibuja con seis paletas privadas.</p>
+</header>
+
+<main id="main">
+
+<!-- 01 ------------------------------------------------------------------ -->
+<section id="sec-palette" aria-labelledby="h-palette">
+  <span class="sh-n">01 · paleta</span>
+  <h2 id="h-palette">Dos temas, cuarenta nombres</h2>
+  <p class="lead">
+    El Estudio declara 19 tokens de color en luz y 21 en noche — 19 del tema oscuro más
+    <code>--paper</code> y <code>--on-ink</code>, que el tema negro vuelve a fijar en <code>#000000</code>.
+    La relación de contraste se calcula aquí, en la página, contra el papel de su propio tema:
+    ningún número de esta columna está escrito a mano.
+  </p>
+  <div class="pals block" id="pals"></div>
+  <p class="note" id="ratioRange"></p>
+</section>
+
+<!-- 02 ------------------------------------------------------------------ -->
+<section id="sec-copies" aria-labelledby="h-copies">
+  <span class="sh-n">02 · las copias</span>
+  <h2 id="h-copies">Las copias</h2>
+  <p class="lead">
+    Diez papeles semánticos, siete familias. La columna del Estudio es la referencia; el resto
+    declara el mismo papel otra vez, con su propio nombre y su propio valor. Una regla de 2px marca
+    cada celda que no coincide con el Estudio; la línea discontinua marca la que no declara nada.
+  </p>
+  <div class="block">
+    <table class="copies" id="copies">
+      <caption>Valor declarado por familia para cada papel semántico. Los valores son los de la sincronización del 2026-11-29.</caption>
+      <colgroup>
+        <col style="width:9%"><col style="width:10%">
+        <col span="6" style="width:12%"><col style="width:9%">
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col">Papel</th>
+          <th scope="col" class="ref">Estudio</th>
+          <th scope="col">kit</th>
+          <th scope="col">stage</th>
+          <th scope="col">lanes</th>
+          <th scope="col">codestep</th>
+          <th scope="col">tablestep</th>
+          <th scope="col">guided</th>
+          <th scope="col" style="text-align:right">Cuenta</th>
+        </tr>
+      </thead>
+      <tbody id="copies-body"></tbody>
+      <tfoot><tr><td colspan="9" id="copies-total"></td></tr></tfoot>
+    </table>
+    <div class="legend">
+      <span><i></i>declara otro valor</span>
+      <span><i class="d"></i>no declara el papel</span>
+      <span><i class="s"></i>copia exacta del Estudio</span>
+    </div>
+  </div>
+</section>
+
+<!-- 03 ------------------------------------------------------------------ -->
+<section id="sec-scale" aria-labelledby="h-scale">
+  <span class="sh-n">03 · la escala</span>
+  <h2 id="h-scale">La escala que no existe</h2>
+  <p class="lead">
+    No hay un paso compartido: cada tamaño es un literal suelto en alguna hoja. Los números de la
+    izquierda son los valores <em>distintos</em> que el producto declara; las marcas son esos valores,
+    una por uno. A la derecha, los cuatro más frecuentes y cuántas declaraciones usan cada uno.
+  </p>
+  <div class="scale block" id="scale"></div>
+  <p class="note">
+    Cuatro propiedades, <b>360 valores distintos</b> para decir «un poco más grande» y «un poco más de aire».
+    Un sistema con una escala tendría una docena.
+  </p>
+</section>
+
+<!-- 04 ------------------------------------------------------------------ -->
+<section id="sec-type" aria-labelledby="h-type">
+  <span class="sh-n">04 · tipografía</span>
+  <h2 id="h-type">Tres pilas, dos voces</h2>
+  <p class="lead">
+    El Estudio, el lector y el kit comparten las tres pilas del sistema. Las cinco familias de piezas
+    ricas no: declaran su propia sans y, en <code>stage.css:6-7</code>, apuntan también la serif a la sans
+    — <code>--serif: var(--sans)</code>. La misma frase, dos veces, en esta misma página.
+  </p>
+  <div class="stacks block">
+    <div class="stack">
+      <p class="stack-n">--serif</p>
+      <div>
+        <p class="stack-v">"Liberation Serif", "DejaVu Serif", "Hoefler Text", Georgia, "Times New Roman", Times, serif</p>
+        <p class="stack-s" style="font-family:var(--serif)">Las cinco piezas de un paso</p>
+      </div>
+    </div>
+    <div class="stack">
+      <p class="stack-n">--sans</p>
+      <div>
+        <p class="stack-v">-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif</p>
+        <p class="stack-s" style="font-family:var(--sans)">Las cinco piezas de un paso</p>
+      </div>
+    </div>
+    <div class="stack">
+      <p class="stack-n">--mono</p>
+      <div>
+        <p class="stack-v">"Liberation Mono", "DejaVu Sans Mono", Consolas, monospace</p>
+        <p class="stack-s" style="font-family:var(--mono);font-size:20px">recompensa = 0.9</p>
+      </div>
+    </div>
+  </div>
+  <div class="voices">
+    <div class="voice v-serif">
+      <p class="voice-h"><span>--serif del lector</span><span>voz del libro</span></p>
+      <p>Un paso completo: estado, acción, recompensa, siguiente estado y descuento.</p>
+    </div>
+    <div class="voice v-atk">
+      <p class="voice-h"><span>--sans de la pieza</span><span>Atkinson Hyperlegible</span></p>
+      <p>Un paso completo: estado, acción, recompensa, siguiente estado y descuento.</p>
+    </div>
+  </div>
+  <p class="note">
+    La misma frase, la misma página, dos voces. La pila de Atkinson es una preferencia local: si la
+    fuente no está instalada, cae en DejaVu Sans. No se descarga nada.
+  </p>
+</section>
+
+<!-- 05 ------------------------------------------------------------------ -->
+<section id="sec-form" aria-labelledby="h-form">
+  <span class="sh-n">05 · radio, sombra, movimiento</span>
+  <h2 id="h-form">Radio, sombra y movimiento</h2>
+  <p class="lead">
+    El radio tiene dos respuestas a la vez: <code>--ctl-radius: 0px</code> y un
+    <code>border-radius: 0 !important</code> que barre botones, tarjetas, chips, campos y paneles,
+    mientras las hojas siguen escribiendo 27 ochos y 14 novecientos noventainueves. Las sombras hablan
+    tres idiomas. La curva de aceleración, en cambio, es la única cosa que las cinco familias
+    escriben igual.
+  </p>
+
+  <div class="block">
+    <div class="radii">
+      <div class="rad"><i style="border-radius:0px"></i><b>0px</b><span>--ctl-radius</span></div>
+      <div class="rad"><i style="border-radius:5px"></i><b>5px</b><span>capa legacy del kit</span></div>
+      <div class="rad"><i style="border-radius:6px"></i><b>6px</b><span>capa legacy del kit</span></div>
+      <div class="rad"><i style="border-radius:8px"></i><b>8px</b><span>×27 declaraciones</span></div>
+      <div class="rad"><i style="border-radius:999px"></i><b>999px</b><span>×14 declaraciones</span></div>
+      <div class="rad"><i style="border-radius:50%"></i><b>50%</b><span>×21 declaraciones</span></div>
+    </div>
+  </div>
+
+  <div class="shadows block">
+    <div class="sdw"><i style="box-shadow:8px 8px 0 rgba(15, 23, 42, .14)"></i><b>8px 8px 0</b><span>Estudio · desplazamiento duro</span></div>
+    <div class="sdw"><i style="box-shadow:4px 4px 0 rgba(15, 23, 42, .12)"></i><b>4px 4px 0</b><span>Estudio · duro, corto</span></div>
+    <div class="sdw"><i style="box-shadow:0 18px 44px rgba(15, 46, 61, .10)"></i><b>0 18px 44px</b><span>codestep y tablestep</span></div>
+    <div class="sdw"><i style="box-shadow:0 8px 22px rgba(15, 46, 61, .08)"></i><b>0 8px 22px</b><span>guided</span></div>
+    <div class="sdw"><i style="box-shadow:0 14px 38px rgba(15, 46, 61, .07)"></i><b>0 14px 38px</b><span>×2, sin familia declarada</span></div>
+    <div class="sdw"><i style="box-shadow:none"></i><b>none !important</b><span>piel papel</span></div>
+  </div>
+  <p class="note">
+    La piel papel termina la última hoja del Estudio y mata todas las sombras con
+    <b>box-shadow: none !important</b>. La sombra dura del Estudio no tiene valor de noche declarado:
+    en el panel oscuro de abajo, el filete es todo lo que queda.
+  </p>
+
+  <div class="motion block">
+    <p class="motion-l">cubic-bezier(.2, .8, .2, 1)<br><span style="color:var(--slate2)">cinco nombres, una curva</span></p>
+    <div class="track"><span class="carrier" aria-hidden="true"><span class="dot"></span></span></div>
+  </div>
+  <p class="note">
+    <code>--lk-stage-ease</code>, <code>--lk-ln-ease</code>, <code>--lk-cs-ease</code>,
+    <code>--lk-ts-ease</code> y <code>--lk-gd-ease</code> declaran el mismo valor, cada uno en su hoja.
+    Con <b>prefers-reduced-motion</b> el punto se queda quieto.
+  </p>
+</section>
+
+<!-- 06 ------------------------------------------------------------------ -->
+<section id="sec-components" aria-labelledby="h-components">
+  <span class="sh-n">06 · componentes</span>
+  <h2 id="h-components">Los componentes, dibujados dos veces</h2>
+  <p class="lead">
+    El mismo marcado, el mismo CSS, dos ámbitos de tema. Una pareja de botones, una familia de
+    tarjetas, una escala de radio, un solo aspecto de enlace: por eso el tablero es un tablero.
+    Los especímenes no son controles: el campo es de lectura y los botones no hacen nada.
+  </p>
+  <div class="panels block" id="panels"></div>
+</section>
+
+<!-- 07 ------------------------------------------------------------------ -->
+<section id="sec-knobs" aria-labelledby="h-knobs">
+  <span class="sh-n">07 · mandos</span>
+  <h2 id="h-knobs">Cuatro mandos</h2>
+  <p class="lead">
+    Issue #355 pedía controles, y <code>design/system.md</code> nombra los extremos: paso de espacio
+    4–12px, radio 0–18px, alto de control 34–48px y razón tipográfica 1,20–1,33. Ninguno es un token
+    nuevo: son los extremos que las hojas ya declaran. Mueve un mando y el panel se repinta con
+    propiedades personalizadas de CSS.
+  </p>
+  <div class="knobs block">
     <div>
-      <p class="eyebrow">Issue #355 · Gentle Design · parametrización</p>
-      <h1>Sistema visual del Estudio</h1>
-      <p>Los tokens que ya existen en el Studio, el lector y el kit, con los cuatro parámetros que pidió el usuario. Mueve los controles: el tablero se recalcula y el botón copia el resultado como prompt.</p>
-    </div>
-    <p class="stamp">1440 × artboard · papel × Distill</p>
-  </header>
-
-  <main>
-    <section class="panel params" aria-labelledby="params-title">
-      <h2 id="params-title">Parámetros en vivo</h2>
-      <p class="hint">Cada extremo aparece en `design/system.md` con su ruta de origen. Los valores intermedios son los que faltaban para poder decidir.</p>
-      <form id="knob-form" class="knobs">
-        <div class="knob">
-          <label for="spacing-step">Paso de espaciado</label>
-          <output id="spacing-out" for="spacing-step">8 px</output>
-          <input id="spacing-step" name="spacing-step" type="range" min="4" max="12" step="1" value="8">
-          <span class="range">4 – 12 px</span>
-        </div>
-        <div class="knob">
-          <label for="radius">Radio base</label>
-          <output id="radius-out" for="radius">8 px</output>
-          <input id="radius" name="radius" type="range" min="0" max="18" step="1" value="8">
-          <span class="range">0 – 18 px</span>
-        </div>
-        <div class="knob">
-          <label for="density">Altura de control</label>
-          <output id="density-out" for="density">40 px</output>
-          <input id="density" name="density" type="range" min="34" max="48" step="1" value="40">
-          <span class="range">34 – 48 px</span>
-        </div>
-        <div class="knob">
-          <label for="ratio">Ratio tipográfico</label>
-          <output id="ratio-out" for="ratio">1,25</output>
-          <input id="ratio" name="ratio" type="range" min="1.20" max="1.33" step="0.01" value="1.25">
-          <span class="range">1,20 – 1,33</span>
-        </div>
-      </form>
-      <div class="actions">
-        <button class="btn primary" id="copy-prompt" type="button">Copy as prompt</button>
-        <p id="copy-status" role="status" aria-live="polite">Sin copiar todavía.</p>
+      <div class="knob">
+        <div class="knob-l"><label for="k-space">Paso de espacio</label><output id="v-space" for="k-space">8px</output></div>
+        <input type="range" id="k-space" min="4" max="12" step="1" value="8">
+        <span class="knob-e">4–12px · los gaps declaran 6, 8, 10 y 12</span>
       </div>
-      <div id="prompt-fallback" hidden>
-        <label for="prompt-out">Portapapeles no disponible: selecciona y copia este texto.</label>
-        <textarea id="prompt-out" readonly spellcheck="false"></textarea>
+      <div class="knob">
+        <div class="knob-l"><label for="k-radius">Radio</label><output id="v-radius" for="k-radius">0px</output></div>
+        <input type="range" id="k-radius" min="0" max="18" step="1" value="0">
+        <span class="knob-e">0–18px · 0, 5, 6 y 8 son los que el producto escribe; 999px y 50% quedan fuera del rango</span>
       </div>
-    </section>
-
-    <section class="panel" aria-labelledby="colors-title">
-      <h2 id="colors-title">Color</h2>
-      <p class="hint">Papel, tinta y tres acentos. Los swatches oscuros son los papeles de noche del Studio y del kit; cada color figura en `design/system.md` con su ruta.</p>
-      <ul class="swatches">
-        <li><span class="swatch" style="background: var(--paper)"></span><b>Papel</b><span>--paper · studio.css</span></li>
-        <li><span class="swatch" style="background: var(--ink)"></span><b>Tinta</b><span>--ink · studio.css</span></li>
-        <li><span class="swatch" style="background: var(--slate)"></span><b>Slate</b><span>--slate · studio.css</span></li>
-        <li><span class="swatch" style="background: var(--meta)"></span><b>Meta</b><span>--meta · studio.css</span></li>
-        <li><span class="swatch" style="background: var(--soft)"></span><b>Soft</b><span>--soft · studio.css</span></li>
-        <li><span class="swatch" style="background: var(--soft2)"></span><b>Soft 2</b><span>--soft2 · studio.css</span></li>
-        <li><span class="swatch" style="background: var(--blue)"></span><b>Azul</b><span>--blue / --accent · studio.css, app.css</span></li>
-        <li><span class="swatch" style="background: var(--blue-s)"></span><b>Azul claro</b><span>--blue-s · studio.css</span></li>
-        <li><span class="swatch" style="background: var(--green)"></span><b>Verde</b><span>--green · studio.css</span></li>
-        <li><span class="swatch" style="background: var(--green-s)"></span><b>Verde claro</b><span>--green-s · studio.css</span></li>
-        <li><span class="swatch" style="background: var(--amber)"></span><b>Ámbar</b><span>--amber · studio.css</span></li>
-        <li><span class="swatch" style="background: var(--amber-s)"></span><b>Ámbar claro</b><span>--amber-s · studio.css</span></li>
-        <li><span class="swatch" style="background: var(--red)"></span><b>Rojo</b><span>--red · studio.css</span></li>
-        <li><span class="swatch" style="background: var(--red-s)"></span><b>Rojo claro</b><span>--red-s · studio.css</span></li>
-        <li><span class="swatch" style="background: var(--gold)"></span><b>Oro</b><span>--gold, --warm · studio.css, app.css</span></li>
-        <li><span class="swatch" style="background: var(--mark)"></span><b>Marca</b><span>--mark · app.css</span></li>
-        <li><span class="swatch dark" style="background: var(--night-paper)">noche</span><b>Papel noche</b><span>--paper · studio.css:858</span></li>
-        <li><span class="swatch dark on-light" style="background: var(--night-ink)">tinta</span><b>Tinta noche</b><span>--ink · studio.css:850</span></li>
-        <li><span class="swatch dark on-light" style="background: var(--night-blue)">acento</span><b>Acento noche</b><span>--blue · studio.css:859</span></li>
-        <li><span class="swatch dark" style="background: var(--night-soft)">soft</span><b>Soft noche</b><span>--soft · studio.css:856</span></li>
-        <li><span class="swatch dark" style="background: var(--night-soft2)">soft 2</span><b>Soft 2 noche</b><span>--soft2 · studio.css:857</span></li>
-        <li><span class="swatch dark" style="background: var(--kit-paper)">kit</span><b>Papel kit</b><span>--paper · kit.css:408</span></li>
-        <li><span class="swatch dark on-light" style="background: var(--kit-ink)">kit</span><b>Tinta kit</b><span>--ink · kit.css:408</span></li>
-        <li><span class="swatch dark on-light" style="background: var(--kit-blue)">kit</span><b>Acento kit</b><span>--accent · kit.css:410</span></li>
-        <li><span class="swatch" style="background: var(--muted)"></span><b>Muted</b><span>--muted · studio.css:8</span></li>
-      </ul>
-    </section>
-
-    <section class="panel" aria-labelledby="type-title">
-      <h2 id="type-title">Escala tipográfica</h2>
-      <p class="hint">Tres stacks del sistema, sin fuentes remotas. Los tamaños se recalculan con el ratio elegido sobre una base de 16 px, presente en la tabla del lector.</p>
-      <div class="type-grid">
-        <span class="kind">Serif · display</span><p class="sample serif" id="type-display">¿Qué estudiamos hoy?</p><span class="metric" id="metric-display">—</span>
-        <span class="kind">Serif · título</span><p class="sample serif" id="type-title-sample">Tu ruta de aprendizaje</p><span class="metric" id="metric-title">—</span>
-        <span class="kind">Sans · interfaz</span><p class="sample sans" id="type-ui">Empezar una parte del tema</p><span class="metric" id="metric-ui">—</span>
-        <span class="kind">Sans · detalle</span><p class="sample sans" id="type-small">11 · minúsculas espaciadas</p><span class="metric" id="metric-small">—</span>
-        <span class="kind">Mono · código</span><p class="sample mono" id="type-code">funcion hash → entrada, salida</p><span class="metric" id="metric-code">—</span>
+      <div class="knob">
+        <div class="knob-l"><label for="k-ctl">Alto de control</label><output id="v-ctl" for="k-ctl">40px</output></div>
+        <input type="range" id="k-ctl" min="34" max="48" step="1" value="40">
+        <span class="knob-e">34–48px · --ctl 40, y 44 en el lector y en el kit</span>
       </div>
-    </section>
-
-    <div class="panel">
-      <h2>Espaciado, radios y sombras</h2>
-      <h3>Espaciado</h3>
-      <div class="scale" id="spacing-scale">
-        <figure><span class="bar" style="--n: 1"></span><figcaption>×1</figcaption></figure>
-        <figure><span class="bar" style="--n: 2"></span><figcaption>×2</figcaption></figure>
-        <figure><span class="bar" style="--n: 3"></span><figcaption>×3</figcaption></figure>
-        <figure><span class="bar" style="--n: 4"></span><figcaption>×4</figcaption></figure>
-        <figure><span class="bar" style="--n: 6"></span><figcaption>×6</figcaption></figure>
+      <div class="knob">
+        <div class="knob-l"><label for="k-ratio">Razón tipográfica</label><output id="v-ratio" for="k-ratio">1,30</output></div>
+        <input type="range" id="k-ratio" min="1.20" max="1.33" step="0.01" value="1.30">
+        <span class="knob-e">1,20–1,33 · la escala arranca en 12px</span>
       </div>
-      <h3>Radios</h3>
-      <div class="radii">
-        <figure><span class="box" style="--n: 0"></span><figcaption>0 · piel papel</figcaption></figure>
-        <figure><span class="box" style="--n: .5"></span><figcaption>radio / 2</figcaption></figure>
-        <figure><span class="box" style="--n: 1"></span><figcaption>radio base</figcaption></figure>
-        <figure><span class="box" style="--n: 2"></span><figcaption>radio × 2</figcaption></figure>
-        <figure><span class="box" style="border-radius: 999px"></span><figcaption>999 px · píldora</figcaption></figure>
+      <div class="knob-foot">
+        <button type="button" class="btn btn-primary" id="copyPrompt">Copiar como prompt</button>
+        <p class="status" id="copyStatus" role="status" aria-live="polite">Aún sin copiar.</p>
+        <label class="sr-only" for="promptBox">Prompt en inglés</label>
+        <textarea id="promptBox" class="prompt-box" rows="3" readonly hidden></textarea>
       </div>
-      <h3>Sombras duras documentadas</h3>
-      <div class="shadow-row">
-        <article class="hard"><h3>Modal</h3><p>8px 8px 0 rgba(15, 23, 42, .14)</p></article>
-        <article class="small"><h3>Paginación</h3><p>4px 4px 0 rgba(15, 23, 42, .12)</p></article>
-        <article class="focus"><h3>Foco</h3><p>0 0 0 4px var(--blue-s)</p></article>
-      </div>
-      <p class="hint">La piel papel del Studio anula todas las sombras con <code>box-shadow: none !important</code>; aquí se muestran para documentar los valores que aún existen en el código.</p>
     </div>
 
-    <section class="panel" aria-labelledby="components-title">
-      <h2 id="components-title">Componentes base</h2>
-      <div class="component-grid">
-        <section aria-labelledby="buttons-title">
-          <h3 id="buttons-title">Botones</h3>
-          <div class="row">
-            <button class="btn primary" type="button">Siguiente parte</button>
-            <button class="btn" type="button">Ver el tema</button>
-            <button class="btn ghost" type="button">Ahora no</button>
-          </div>
-        </section>
-        <section aria-labelledby="icon-title">
-          <h3 id="icon-title">Botón de icono</h3>
-          <div class="row">
-            <button class="icon-btn" type="button" aria-label="Más acciones" title="Más acciones">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
-            </button>
-            <span class="hint">Más acciones · 44 px si el dedo manda</span>
-          </div>
-        </section>
-        <section aria-labelledby="chip-title">
-          <h3 id="chip-title">Chip</h3>
-          <div class="row">
-            <button class="chip" type="button" aria-pressed="true">No cuadró el ejemplo</button>
-            <button class="chip" type="button" aria-pressed="false">Faltó práctica</button>
-          </div>
-        </section>
-        <section aria-labelledby="field-title">
-          <h3 id="field-title">Campo</h3>
-          <label class="field" for="note-title-board">Título de la nota rápida
-            <input id="note-title-board" name="note-title" type="text" value="Funciones hash en tres ejemplos">
-          </label>
-        </section>
-        <section aria-labelledby="callout-title" class="callout" style="grid-column: 1 / -1">
-          <h4 id="callout-title">Recuerda</h4>
-          <p>El motor elige la siguiente parte; el tutor escribe la explicación, el mini-quiz y los visuales. Aquí solo decidimos cómo se ve y dónde vive cada acción.</p>
-        </section>
+    <div class="demo" id="demo">
+      <p class="demo-h">Panel de prueba</p>
+      <span class="chip">p3</span>
+      <p class="demo-t4">Un paso completo</p>
+      <p class="demo-t2">Estado, acción, recompensa, siguiente estado y descuento. El paso se repite hasta que el valor aprendido deja de moverse.</p>
+      <label class="field-l" for="f-demo">Tema</label>
+      <input class="inp" id="f-demo" value="aprendizaje-por-refuerzo" readonly>
+      <div class="card">
+        <p class="demo-t1">tarjeta · una familia</p>
+        <p class="demo-t4" style="font-size:var(--dt3,20.3px)">Las cinco piezas</p>
+        <div class="card-f">
+          <button type="button" class="btn btn-primary btn-sm">Empezar</button>
+          <span class="chip">6 min</span>
+        </div>
       </div>
-    </section>
+      <div class="row">
+        <button type="button" class="btn btn-primary">Empezar</button>
+        <button type="button" class="btn btn-soft">Repasar</button>
+        <button type="button" class="btn btn-ghost">Saltar</button>
+      </div>
+      <p class="demo-t1" id="demoRead">paso 8px · radio 0px · control 40px · razón 1,30</p>
+    </div>
+  </div>
+</section>
 
-    <aside class="panel conflicts" aria-labelledby="conflicts-title">
-      <h2 id="conflicts-title">Conflictos sin resolver</h2>
-      <ol>
-        <li>Radio: cero forzado en la piel papel contra 6 / 8 / 18 px en el propio Studio.</li>
-        <li>Espaciado de página: 56/48/110, 64/36/90 y 72/24/96 px según superficie.</li>
-        <li>Altura de control: 34 px en el selector de lectura, 38 px en iconos y 44 px al tacto.</li>
-        <li>Acento: <code>--blue</code> en el Studio, <code>--accent</code> en lector y kit, <code>--cobalt</code> con otro valor en el kit heredado.</li>
-        <li>Tinta de noche: tres papeles distintos para el mismo cambio de tema.</li>
-      </ol>
-    </aside>
-  </main>
+</main>
 
-  <footer>
-    Tablero autónomo: CSS, JS y SVG en línea, sin URL externas. Fuentes del sistema. Contraste AA verificado sobre papel y sobre papel de noche.
-  </footer>
-</div>
+<footer class="ft">
+  <p>
+    Tablero leído de <code>design/system.md</code> (sincronización del 2026-11-29, encargo T1 de
+    <code>odd/tasks/estudio-coherencia.md</code>). Ni una hoja de estilo fue tocada. Todo lo que aquí
+    se ve —cada hex, cada tamaño, cada radio— existe en ese documento. Los contrastes de cada muestra,
+    las celdas de «Las copias» y los ticks de la escala se calculan aquí; las cifras del encabezado son
+    las del documento en la fecha de sincronización.
+  </p>
+</footer>
+
+<noscript>
+  <p class="ft">Sin JavaScript se ve solo la prosa: la paleta, «Las copias», la escala y los componentes se dibujan con el script y no aparecen.</p>
+</noscript>
 
 <script>
-  (function () {
-    var root = document.documentElement;
-    var spacing = document.getElementById("spacing-step");
-    var radius = document.getElementById("radius");
-    var density = document.getElementById("density");
-    var ratio = document.getElementById("ratio");
-    var promptOut = document.getElementById("prompt-out");
-    var status = document.getElementById("copy-status");
-    var fallback = document.getElementById("prompt-fallback");
-    var knobs = [spacing, radius, density, ratio];
+(function () {
+  "use strict";
 
-    function decimal(value) {
-      return String(value).replace(".", ",");
-    }
-
-    function promptText() {
-      return "Diseña la UI/UX del Estudio (#355) con estos parámetros: paso de espaciado " +
-        spacing.value + "px; radio base " + radius.value + "px; altura de control " +
-        density.value + "px; ratio tipográfico " + decimal(ratio.value) +
-        ". Aplica una jerarquía clara a las acciones, agrupa las equivalentes y da un propósito al área vacía.";
-    }
-
-    function paint() {
-      root.style.setProperty("--space-step", spacing.value + "px");
-      root.style.setProperty("--radius", radius.value + "px");
-      root.style.setProperty("--control-h", density.value + "px");
-      root.style.setProperty("--type-ratio", ratio.value);
-
-      document.getElementById("spacing-out").textContent = spacing.value + " px";
-      document.getElementById("radius-out").textContent = radius.value + " px";
-      document.getElementById("density-out").textContent = density.value + " px";
-      document.getElementById("ratio-out").textContent = decimal(ratio.value);
-
-      var base = 16;
-      var r = Number(ratio.value);
-      var sizes = {
-        "metric-small": base / r,
-        "metric-code": base,
-        "metric-ui": base * r,
-        "metric-title": base * r * r,
-        "metric-display": base * r * r * r
-      };
-      Object.keys(sizes).forEach(function (id) {
-        document.getElementById(id).textContent = Math.round(sizes[id]) + " px";
-        var sample = document.getElementById(id.replace("metric-", "type-"));
-        if (sample) sample.style.fontSize = sizes[id].toFixed(1) + "px";
-      });
-
-      Array.prototype.forEach.call(document.querySelectorAll("#spacing-scale figcaption"), function (caption, index) {
-        var factors = [1, 2, 3, 4, 6];
-        caption.textContent = "×" + factors[index] + " · " + (Number(spacing.value) * factors[index]) + "px";
-      });
-      promptOut.value = promptText();
-    }
-
-    knobs.forEach(function (input) { input.addEventListener("input", paint); });
-
-    document.getElementById("copy-prompt").addEventListener("click", function () {
-      var text = promptText();
-      function useFallback(message) {
-        fallback.hidden = false;
-        promptOut.value = text;
-        promptOut.focus();
-        promptOut.select();
-        status.textContent = message;
-        status.style.color = "var(--amber)";
+  /* ---------- color ---------- */
+  function rgbOf(v) {
+    var s = String(v).trim(), h, m, p;
+    if (s.charAt(0) === "#") {
+      h = s.slice(1);
+      if (h.length === 3) {
+        return [parseInt(h.charAt(0) + h.charAt(0), 16), parseInt(h.charAt(1) + h.charAt(1), 16), parseInt(h.charAt(2) + h.charAt(2), 16), 1];
       }
-      if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
-        useFallback("Portapapeles no disponible: el texto quedó seleccionado abajo.");
-        return;
-      }
-      navigator.clipboard.writeText(text).then(function () {
-        fallback.hidden = true;
-        status.textContent = "Copiado al portapapeles.";
-        status.style.color = "var(--green)";
-      }).catch(function () {
-        useFallback("No se pudo copiar: el texto quedó seleccionado abajo.");
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), 1];
+    }
+    m = s.match(/rgba?\(([^)]+)\)/);
+    if (!m) { return null; }
+    p = m[1].split(",");
+    if (p.length < 3) { return null; }
+    return [parseFloat(p[0]), parseFloat(p[1]), parseFloat(p[2]), p.length > 3 ? parseFloat(p[3]) : 1];
+  }
+  function over(fg, bg) {
+    var a = fg[3];
+    return [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a), 1];
+  }
+  function lum(c) {
+    var f = c.slice(0, 3).map(function (x) {
+      x = x / 255;
+      return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2];
+  }
+  function contrast(a, b) {
+    var l1 = lum(a), l2 = lum(b), hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  function fmt(r) { return r.toFixed(2).replace(".", ","); }
+  function norm(v) { return String(v).toLowerCase().replace(/\s+/g, ""); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) { n.className = cls; }
+    if (text != null) { n.textContent = text; }
+    return n;
+  }
+  function h(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === "text") { n.textContent = attrs[k]; }
+        else if (k === "class") { n.className = attrs[k]; }
+        else { n.setAttribute(k, attrs[k]); }
       });
+    }
+    (kids || []).forEach(function (c) { if (c) { n.appendChild(c); } });
+    return n;
+  }
+
+  /* ---------- 01 · paleta ---------- */
+  var LIGHT = [
+    ["--ink", "#0F2E3D"], ["--slate", "#3F5B69"], ["--slate2", "#5A7481"],
+    ["--muted", "rgba(15, 46, 61, .70)"], ["--meta", "#555555"],
+    ["--line", "rgba(15, 46, 61, .18)"], ["--soft", "#F6F7F7"], ["--soft2", "#FAFBFB"],
+    ["--paper", "#ffffff"], ["--blue", "#004276"], ["--blue-s", "#E7EDF2"],
+    ["--green", "#21594F"], ["--green-s", "#E9F0EE"], ["--amber", "#8A6B3F"],
+    ["--amber-s", "#F4EFE7"], ["--red", "#DD4A68"], ["--red-s", "#FBEAEE"],
+    ["--gold", "#a67f59"], ["--on-ink", "#ffffff"]
+  ];
+  var NIGHT = [
+    ["--ink", "#E4EDF1", "#0D191F"], ["--slate", "#B7C9D1", "#0D191F"], ["--slate2", "#92A8B2", "#0D191F"],
+    ["--muted", "rgba(228, 237, 241, .62)", "#0D191F"], ["--meta", "#9AAFB8", "#0D191F"],
+    ["--line", "rgba(228, 237, 241, .16)", "#0D191F"], ["--soft", "#142228", "#0D191F"],
+    ["--soft2", "#111E24", "#0D191F"], ["--paper", "#0D191F", "#0D191F"],
+    ["--blue", "#8FC2E3", "#0D191F"], ["--blue-s", "#12242F", "#0D191F"],
+    ["--green", "#83C7B0", "#0D191F"], ["--green-s", "#11241E", "#0D191F"],
+    ["--amber", "#DCBB8C", "#0D191F"], ["--amber-s", "#241E15", "#0D191F"],
+    ["--red", "#EE8FA5", "#0D191F"], ["--red-s", "#2A151C", "#0D191F"],
+    ["--gold", "#D8B892", "#0D191F"], ["--on-ink", "#0D191F", "#0D191F"],
+    ["--paper", "#000000", "#000000"], ["--on-ink", "#000000", "#000000"]
+  ];
+
+  var allRatios = [];
+
+  function paletteRow(name, value, paper) {
+    var li = el("li", "tk");
+    var sw = el("span", "sw");
+    sw.style.background = value;
+    li.appendChild(sw);
+    li.appendChild(el("code", "tn", name));
+    li.appendChild(el("code", "tv", value));
+    var ratioCell;
+    if (name === "--paper") {
+      li.setAttribute("data-ref", "");
+      ratioCell = el("span", "tr", "papel");
+    } else {
+      var fg = rgbOf(value), bg = rgbOf(paper);
+      var r = contrast(over(fg, bg), bg);
+      allRatios.push(r);
+      ratioCell = el("span", "tr", fmt(r) + ":1");
+      ratioCell.title = "Contraste de " + name + " sobre " + paper;
+    }
+    li.appendChild(ratioCell);
+    return li;
+  }
+
+  function paletteBlock(title, sub, rows, theme, paper) {
+    var box = el("div", "pal");
+    box.setAttribute("data-theme", theme);
+    var head = el("p", "pal-h");
+    head.appendChild(el("span", null, title));
+    head.appendChild(el("span", null, sub));
+    box.appendChild(head);
+    var ul = el("ul", "tks");
+    rows.forEach(function (row) {
+      ul.appendChild(paletteRow(row[0], row[1], row[2] || paper));
+    });
+    box.appendChild(ul);
+    return box;
+  }
+
+  var pals = document.getElementById("pals");
+  pals.appendChild(paletteBlock("Luz · 19 tokens", "papel #ffffff", LIGHT, "light", "#ffffff"));
+  pals.appendChild(paletteBlock("Noche · 21 tokens", "papel #0D191F + negro", NIGHT, "night", "#0D191F"));
+
+  var lo = Math.min.apply(null, allRatios), hi = Math.max.apply(null, allRatios);
+  var range = document.getElementById("ratioRange");
+  function say(s) { range.appendChild(document.createTextNode(s)); }
+  function sayB(s) { range.appendChild(el("b", null, s)); }
+  say("Relaciones calculadas en esta página: ");
+  sayB(String(allRatios.length));
+  say(" · la más baja ");
+  sayB(fmt(lo) + ":1");
+  say(" · la más alta ");
+  sayB(fmt(hi) + ":1");
+  say(". Las filas marcadas «papel» son el papel de su propio tema: no hay relación que medir. " +
+    "Una relación de 1,00 no es un fallo: ");
+  range.appendChild(el("code", null, "--on-ink"));
+  say(" está hecho para ir encima de la tinta, no del papel.");
+
+  /* ---------- 02 · las copias ---------- */
+  var ROWS = [
+    ["bien", "--green", "#21594F", [
+      ["--emerald", "#059669", "esmeralda ajena"],
+      ["--lk-stage-good", "#21594F", ""],
+      ["--lk-ln-good", "#0d7452", "verde propio"],
+      ["--lk-cs-good", "#21594F", ""],
+      ["--lk-ts-good", "#21594F", ""],
+      ["--lk-gd-green", "#21594F", ""]
+    ]],
+    ["mal", "--red", "#DD4A68", [
+      ["--crimson", "#dc2626", "rojo ajeno"],
+      ["--lk-stage-bad", "#DD4A68", ""],
+      ["--lk-ln-bad", "#b3263b", "rojo apagado"],
+      ["--lk-cs-bad", "#DD4A68", ""],
+      ["--lk-ts-bad", "#DD4A68", ""],
+      ["--lk-gd-red", "#DD4A68", ""],
+      ["--lk-gd-wrong", "#B3263B", "dos rojos"]
+    ]],
+    ["ámbar", "--amber", "#8A6B3F", [
+      ["--amber", "#d97706", "ámbar ajeno"],
+      ["--lk-stage-warn", "#8A6B3F", ""],
+      ["--lk-ln-warm", "#a15c00", "naranja"],
+      ["--lk-cs-warn", "#8A6B3F", ""],
+      ["--lk-ts-warn", "#8A6B3F", ""],
+      ["—", null, "sin ámbar"]
+    ]],
+    ["info", "--blue", "#004276", [
+      ["--cobalt", "#2563eb", "cobalto ajeno"],
+      ["--lk-stage-info", "#004276", ""],
+      ["--lk-ln-info", "#165d94", "info propio"],
+      ["--lk-cs-info", "#004276", ""],
+      ["--lk-ts-blue", "#004276", ""],
+      ["--lk-gd-blue", "#004276", ""]
+    ]],
+    ["papel de noche", "--paper", "#0D191F", [
+      ["--paper", "#0E1A20", "otro papel"],
+      ["--lk-stage-stage", "#122a33", "escenario"],
+      ["--lk-ln-paper", "#0e1a20", "otro papel"],
+      ["--lk-cs-paper", "#0E1A20", "otro papel"],
+      ["--lk-ts-paper", "#0E1A20", "otro papel"],
+      ["--lk-gd-paper", "#0E1A20", "otro papel"]
+    ]],
+    ["tinta de noche", "--ink", "#E4EDF1", [
+      ["--ink", "#E3EBEF", "más fría"],
+      ["—", null, "sin tinta"],
+      ["--lk-ln-ink", "#e3ebef", "más fría"],
+      ["--lk-cs-ink", "#E3EBEF", "más fría"],
+      ["--lk-ts-ink", "#E3EBEF", "más fría"],
+      ["--lk-gd-ink", "#E3EBEF", "más fría"]
+    ]],
+    ["hairline", "--line", "rgba(15, 46, 61, .18)", [
+      ["--hair", "rgba(15, 46, 61, .18)", ""],
+      ["--lk-stage-tile-line", "rgba(15, 46, 61, .16)", "alfa .16"],
+      ["--lk-ln-hair", "rgba(15, 46, 61, .18)", ""],
+      ["--lk-cs-hair", "rgba(15, 46, 61, .18)", ""],
+      ["--lk-ts-hair", "rgba(15, 46, 61, .18)", ""],
+      ["--lk-gd-line", "#D6E1E6", "gris sólido"]
+    ]],
+    ["muted", "--muted", "rgba(15, 46, 61, .70)", [
+      ["--muted", "rgba(15, 46, 61, .62)", "alfa .62"],
+      ["--lk-stage-neutral", "var(--muted)", "lo hereda"],
+      ["--lk-ln-muted", "rgba(15, 46, 61, .62)", "alfa .62"],
+      ["--lk-cs-muted", "rgba(15, 46, 61, .62)", "alfa .62"],
+      ["--lk-ts-muted", "rgba(15, 46, 61, .62)", "alfa .62"],
+      ["--lk-gd-muted", "#3F5B69", "sólido"]
+    ]],
+    ["control", "--ctl", "40px", [
+      ["--ctl", "44px", "44px"],
+      ["—", null, "sin control"],
+      ["—", null, "sin control"],
+      ["—", null, "sin control"],
+      ["—", null, "sin control"],
+      ["—", null, "sin control"]
+    ]],
+    ["sombra", "box-shadow", "8px 8px 0 rgba(15, 23, 42, .14)", [
+      ["box-shadow", "none", "piel papel"],
+      ["—", null, "sin sombra"],
+      ["—", null, "sin sombra"],
+      ["--lk-cs-shadow", "0 18px 44px rgba(15, 46, 61, .10)", "difusa"],
+      ["--lk-ts-shadow", "0 18px 44px rgba(15, 46, 61, .10)", "difusa"],
+      ["--lk-gd-shadow", "0 8px 22px rgba(15, 46, 61, .08)", "más corta"]
+    ]]
+  ];
+
+  var FAMILIES = ["kit", "stage", "lanes", "codestep", "tablestep", "guided"];
+  var body = document.getElementById("copies-body");
+  var totDiff = 0, totGone = 0, totSame = 0;
+
+  ROWS.forEach(function (row) {
+    var tr = el("tr");
+    var th = el("th");
+    th.scope = "row";
+    th.appendChild(document.createTextNode(row[0]));
+    th.appendChild(el("code", null, row[1]));
+    tr.appendChild(th);
+
+    var ref = el("td", "cell");
+    ref.appendChild(el("span", "cn", row[1]));
+    ref.appendChild(el("span", "cv", row[2]));
+    tr.appendChild(ref);
+
+    var diff = 0, gone = 0;
+    row[3].forEach(function (cell) {
+      var td = el("td", "cell"), state;
+      if (cell[1] === null) { state = "gone"; gone++; }
+      else if (norm(cell[1]) === norm(row[2])) { state = ""; }
+      else { state = "diff"; diff++; }
+      if (state === "diff") { td.className = "cell diff"; }
+      if (state === "gone") { td.className = "cell gone"; }
+      td.appendChild(el("span", "cn", cell[0]));
+      td.appendChild(el("span", "cv", cell[1] === null ? "—" : cell[1]));
+      if (cell[2]) { td.appendChild(el("span", "cr", cell[2])); }
+      tr.appendChild(td);
     });
 
-    paint();
-  }());
+    var ct = el("td", "ct");
+    ct.appendChild(el("b", null, String(diff)));
+    ct.appendChild(el("span", null, diff === 1 ? "divergente" : "divergentes"));
+    if (gone) { ct.appendChild(el("em", null, gone + " sin declarar")); }
+    tr.appendChild(ct);
+
+    totDiff += diff; totGone += gone; totSame += (FAMILIES.length - diff - gone);
+    body.appendChild(tr);
+  });
+
+  var total = document.getElementById("copies-total");
+  total.appendChild(el("b", null, String(totDiff)));
+  total.appendChild(document.createTextNode(" celdas divergentes · "));
+  total.appendChild(el("b", null, String(totGone)));
+  total.appendChild(document.createTextNode(" sin declarar · "));
+  total.appendChild(el("b", null, String(totSame)));
+  total.appendChild(document.createTextNode(
+    " copias exactas, de " + (FAMILIES.length * ROWS.length) +
+    " celdas de familia medidas contra el Estudio. Un solo producto, seis paletas privadas que lo repiten."));
+
+  /* ---------- 03 · la escala ---------- */
+  var SCALE = [
+    ["font-size", 92, [["`.95rem`", 18], ["12px", 18], ["14px", 17], ["1rem", 15]]],
+    ["padding", 196, [["0", 62], ["14px 16px", 14], ["12px 14px", 7], ["24px", 7]]],
+    ["gap", 53, [["10px", 34], ["8px", 26], ["12px", 24], ["6px", 16]]],
+    ["border-radius", 19, [["0", 33], ["8px", 27], ["50%", 21], ["999px", 14]]]
+  ];
+
+  var scale = document.getElementById("scale");
+  SCALE.forEach(function (item) {
+    var row = el("div", "sc");
+
+    var n = el("p", "sc-n", String(item[1]));
+    n.appendChild(el("small", null, "valores"));
+    row.appendChild(n);
+
+    var lab = el("div", "sc-l");
+    lab.appendChild(el("b", null, item[0]));
+    item[2].forEach(function (top, i) {
+      var line = el("span");
+      line.appendChild(el("i", null, (i === 0 ? "más común · " : "")));
+      line.appendChild(document.createTextNode(top[0]));
+      line.appendChild(el("i", null, " ×" + top[1]));
+      lab.appendChild(line);
+    });
+    row.appendChild(lab);
+
+    var ticks = el("div", "ticks");
+    ticks.setAttribute("role", "img");
+    ticks.setAttribute("aria-label", item[1] + " marcas: cada valor distinto de " + item[0]);
+    for (var i = 0; i < item[1]; i++) {
+      var t = el("span", "tick");
+      t.setAttribute("aria-hidden", "true");
+      ticks.appendChild(t);
+    }
+    row.appendChild(ticks);
+
+    scale.appendChild(row);
+  });
+
+  /* ---------- 06 · componentes, una vez por tema ---------- */
+  var BADGES = [["b-hecho", "hecho"], ["b-turno", "tu turno"], ["b-error", "error"], ["b-cola", "en cola"], ["b-vacio", "vacío"]];
+
+  function specimen(theme) {
+    var uid = "f-" + theme;
+
+    var topbar = h("div", { "class": "topbar" }, [
+      h("span", { "class": "brand", text: "Estudio" }),
+      h("nav", { "class": "tabs", "aria-label": "Secciones del Estudio" }, [
+        h("a", { "class": "tab", href: "#sec-components", "aria-current": "page", text: "Leer" }),
+        h("a", { "class": "tab", href: "#sec-components", text: "Practicar" }),
+        h("a", { "class": "tab", href: "#sec-components", text: "Repasar" })
+      ]),
+      h("span", { "class": "chip", text: "p3" }),
+      h("button", { type: "button", "class": "btn btn-primary btn-sm", text: "Empezar" })
+    ]);
+
+    var field = h("div", null, [
+      h("label", { "class": "field-l", "for": uid, text: "Tema" }),
+      h("input", { "class": "inp", id: uid, value: "aprendizaje-por-refuerzo", readonly: "" }),
+      h("p", { "class": "hint", text: "Campo de lectura: el especimen no se edita." })
+    ]);
+
+    var card = h("div", { "class": "card" }, [
+      h("p", { "class": "card-k", text: "p3 · Un paso completo" }),
+      h("h3", { "class": "card-t", text: "Estado, acción, recompensa, siguiente estado y descuento" }),
+      h("p", { "class": "card-p", text: "El paso se repite hasta que el valor aprendido deja de moverse." }),
+      h("div", { "class": "card-f" }, [
+        h("span", { "class": "badge b-turno", text: "tu turno" }),
+        h("a", { "class": "link", href: "#sec-components", text: "Ver el plan" })
+      ])
+    ]);
+
+    var callout = h("div", { "class": "callout" }, [
+      h("b", { text: "Recuerda" }),
+      h("p", { text: "El descuento no es un adorno: decide cuánto pesa el futuro en cada paso." })
+    ]);
+
+    var badges = h("div", { "class": "badges" }, BADGES.map(function (b) {
+      return h("span", { "class": "badge " + b[0], text: b[1] });
+    }));
+
+    var bodyEl = h("div", { "class": "screen-body" }, [
+      h("div", { "class": "row" }, [
+        h("span", { "class": "chip", text: "Aprendizaje por refuerzo" }),
+        h("span", { "class": "chip", text: "p3 · 6 min" })
+      ]),
+      h("div", { "class": "row" }, [
+        h("button", { type: "button", "class": "btn btn-primary", text: "Empezar" }),
+        h("button", { type: "button", "class": "btn btn-soft", text: "Repasar" }),
+        h("button", { type: "button", "class": "btn btn-ghost", text: "Saltar" }),
+        h("button", { type: "button", "class": "btn btn-danger", text: "Borrar progreso" })
+      ]),
+      field, card, callout, badges
+    ]);
+
+    var screen = h("div", {
+      "class": "screen", role: "group", inert: "", "aria-label": "Especímenes de componentes, sin conexión"
+    }, [topbar, bodyEl]);
+
+    return h("article", { "class": "panel", "data-theme": theme }, [
+      h("p", { "class": "panel-h", text: theme === "night" ? "Noche · tema oscuro" : "Luz · tema claro" }),
+      screen
+    ]);
+  }
+
+  var panels = document.getElementById("panels");
+  panels.appendChild(specimen("light"));
+  panels.appendChild(specimen("night"));
+
+  /* ---------- 07 · mandos ---------- */
+  var space = document.getElementById("k-space");
+  var radius = document.getElementById("k-radius");
+  var ctl = document.getElementById("k-ctl");
+  var ratioIn = document.getElementById("k-ratio");
+  var demo = document.getElementById("demo");
+  var outSpace = document.getElementById("v-space");
+  var outRadius = document.getElementById("v-radius");
+  var outCtl = document.getElementById("v-ctl");
+  var outRatio = document.getElementById("v-ratio");
+  var read = document.getElementById("demoRead");
+
+  var BASE = 12;
+
+  function state() {
+    return {
+      space: Number(space.value),
+      radius: Number(radius.value),
+      ctl: Number(ctl.value),
+      ratio: Math.round(Number(ratioIn.value) * 100) / 100
+    };
+  }
+
+  function paint() {
+    var v = state();
+    var s = v.space + "px";
+    demo.style.setProperty("--dspace", s);
+    demo.style.setProperty("--drad", v.radius + "px");
+    demo.style.setProperty("--dctl", v.ctl + "px");
+    demo.style.setProperty("--dt1", BASE + "px");
+    demo.style.setProperty("--dt2", (BASE * v.ratio).toFixed(1) + "px");
+    demo.style.setProperty("--dt3", (BASE * v.ratio * v.ratio).toFixed(1) + "px");
+    demo.style.setProperty("--dt4", (BASE * v.ratio * v.ratio * v.ratio).toFixed(1) + "px");
+
+    outSpace.textContent = v.space + "px";
+    outRadius.textContent = v.radius + "px";
+    outCtl.textContent = v.ctl + "px";
+    outRatio.textContent = v.ratio.toFixed(2).replace(".", ",");
+    read.textContent = "paso " + v.space + "px · radio " + v.radius + "px · control " + v.ctl + "px · razón " + v.ratio.toFixed(2);
+  }
+
+  [space, radius, ctl, ratioIn].forEach(function (input) {
+    input.addEventListener("input", paint);
+  });
+  paint();
+
+  /* ---------- copiar como prompt ---------- */
+  var copyBtn = document.getElementById("copyPrompt");
+  var status = document.getElementById("copyStatus");
+  var box = document.getElementById("promptBox");
+
+  function promptText() {
+    var v = state();
+    return "Build the Estudio reader panel with a " + v.space + "px spacing step, a " + v.radius +
+      "px corner radius, a " + v.ctl + "px control height and a " + v.ratio.toFixed(2) +
+      " type scale ratio starting at 12px. Keep one button pair, one card family, one radius scale and one link look.";
+  }
+
+  copyBtn.addEventListener("click", function () {
+    var text = promptText();
+    function done() {
+      status.textContent = "Copiado: " + text;
+      status.setAttribute("data-ok", "");
+      status.removeAttribute("data-fail");
+      box.hidden = true;
+    }
+    function fail() {
+      status.textContent = "No se pudo copiar. Selecciona el prompt de abajo y cópialo a mano.";
+      status.setAttribute("data-fail", "");
+      status.removeAttribute("data-ok");
+      box.hidden = false;
+      box.value = text;
+      box.focus();
+      box.select();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fail);
+    } else {
+      fail();
+    }
+  });
+})();
 </script>
 </body>
 </html>

@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudio — un solo cromo</title>
+<style>
+/* Dirección 01 — «Un solo cromo».
+   Una barra, una hoja, un par de botones, una familia de estados.
+   Todos los valores salen de design/system.md (studio.css). */
+:root{
+  --ink:#0F2E3D; --slate:#3F5B69; --slate2:#5A7481; --meta:#555555;
+  --muted:rgba(15,46,61,.70); --line:rgba(15,46,61,.18); --rule:rgba(15,46,61,.45);
+  --soft:#F6F7F7; --soft2:#FAFBFB; --paper:#ffffff;
+  --blue:#004276; --blue-s:#E7EDF2;
+  --green:#21594F; --green-s:#E9F0EE;
+  --amber:#8A6B3F; --amber-s:#F4EFE7;
+  --red:#B3263B; --red-s:#FBEAEE;
+  --radius:0px; --space:8px; --gutter:48px; --ctl:40px;
+  --serif:"Liberation Serif","DejaVu Serif","Hoefler Text",Georgia,"Times New Roman",Times,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"Liberation Mono","DejaVu Sans Mono",Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- la barra: una sola, 48px = 6 pasos ---------- */
+.bar{display:flex;align-items:center;gap:calc(var(--space)*2);height:48px;padding:0 var(--gutter);border-bottom:1px solid var(--line)}
+.back{width:28px;height:28px;display:grid;place-items:center;color:var(--slate);border:1px solid transparent}
+.back:hover{color:var(--ink);border-color:var(--line)}
+.brand{font:600 15px/1 var(--serif);letter-spacing:.01em}
+.crumbs{display:flex;align-items:center;gap:var(--space);font-size:13px;color:var(--slate);min-width:0}
+.crumbs .sep{color:var(--slate2)}
+.crumbs [aria-current]{color:var(--ink)}
+.crumbs a{color:inherit;text-decoration:none}
+.crumbs a:hover{color:var(--blue);text-decoration:underline}
+.bar-right{margin-left:auto;display:flex;align-items:center;gap:calc(var(--space)*2)}
+
+/* un solo control «elige uno»: el segmentado */
+.seg{display:flex;border:1px solid var(--ink)}
+.seg button{height:calc(var(--ctl) - 2px);padding:0 14px;font:600 11px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--slate)}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button:hover{background:var(--soft)}
+.seg button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.seg button .num{font-weight:400;opacity:.66;margin-left:6px}
+
+/* un solo par de botones */
+.btn{display:inline-flex;align-items:center;gap:8px;height:var(--ctl);padding:0 16px;border:1px solid var(--ink);background:var(--paper);font:600 11px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;transition:transform .12s ease-out,background-color .12s ease-out}
+.btn:hover{background:var(--soft)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--paper)}
+.btn.primary:hover{background:#00335c;border-color:#00335c}
+
+/* ---------- el cuerpo: tres planos, un filete ---------- */
+.layout{display:grid;grid-template-columns:196px minmax(0,1fr) 380px;gap:0;height:calc(900px - 48px)}
+.rail{padding:calc(var(--space)*3) calc(var(--space)*3) calc(var(--space)*3) var(--gutter);border-right:1px solid var(--line);overflow:hidden}
+.part{padding:calc(var(--space)*4) calc(var(--space)*5);overflow:hidden}
+.sheet{border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--paper)}
+
+.eyebrow{margin:0 0 calc(var(--space)*2);font:600 10.5px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--meta)}
+.rail h2{margin:0 0 calc(var(--space)*2);font:600 20px/1.25 var(--serif)}
+.route{list-style:none;margin:0 0 calc(var(--space)*3);padding:0;border-top:1px solid var(--line)}
+.route li{border-bottom:1px solid var(--line)}
+.route a{display:flex;gap:var(--space);align-items:baseline;padding:10px 0;text-decoration:none;color:var(--ink);font-size:14px;line-height:1.35}
+.route a:hover{color:var(--blue)}
+.route .n{font:11px/1 var(--mono);color:var(--slate2);min-width:16px}
+.route [aria-current="page"]{color:var(--ink);font-weight:600}
+.route [aria-current="page"] .n{color:var(--ink)}
+.rail-foot{font-size:13px;color:var(--slate);line-height:1.5}
+.rail-foot strong{color:var(--ink);font-weight:600}
+
+/* el texto: la medida del sistema, 648px */
+.part-body{max-width:648px}
+.kicker{margin:0 0 var(--space);font:600 10.5px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--meta)}
+.part h1{margin:0 0 calc(var(--space)*2);font:600 34px/1.15 var(--serif);letter-spacing:-.01em}
+.lede{margin:0 0 calc(var(--space)*2);font:20px/1.55 var(--serif);color:var(--slate)}
+.part p{margin:0 0 20px;font:20px/1.6 var(--serif)}
+.part strong{font-weight:600}
+.callout{margin:calc(var(--space)*3) 0;padding:0 0 0 18px;border-left:3px solid var(--amber);font:17px/1.55 var(--serif);color:var(--slate)}
+.callout b{color:var(--ink)}
+
+/* el gate del motor: una tarjeta, un estado, un botón */
+.gate{margin-top:calc(var(--space)*4);border-top:2px solid var(--ink);padding-top:calc(var(--space)*2)}
+.gate-head{display:flex;align-items:center;gap:var(--space);margin-bottom:var(--space)}
+.gate-head h3{margin:0;font:600 15px/1.2 var(--sans);letter-spacing:.01em}
+.gate-opts{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);margin:var(--space) 0 calc(var(--space)*2)}
+.gate-opts button{display:flex;gap:10px;align-items:baseline;background:var(--paper);padding:11px 14px;text-align:left;font:15px/1.4 var(--serif)}
+.gate-opts button:hover{background:var(--soft)}
+.gate-opts .k{font:11px/1 var(--mono);color:var(--slate2)}
+.gate-opts button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.gate-opts button[aria-pressed="true"] .k{color:var(--paper);opacity:.7}
+.gate-foot{display:flex;align-items:center;gap:calc(var(--space)*2)}
+.gate-hint{margin:0;font-size:13px;color:var(--muted)}
+
+/* ---------- una sola hoja: tareas y tutor comparten anatomía ---------- */
+.sheet-head{display:flex;align-items:center;gap:var(--space);padding:calc(var(--space)*2) calc(var(--space)*2.5);border-bottom:1px solid var(--line)}
+.sheet-head h2{margin:0;font:600 15px/1.2 var(--sans);letter-spacing:.01em}
+.sheet-head .count{font-size:13px;color:var(--slate)}
+.sheet-head .close{margin-left:auto;width:28px;height:28px;display:grid;place-items:center;color:var(--slate);border:1px solid transparent;font-size:16px}
+.sheet-head .close:hover{color:var(--ink);border-color:var(--line)}
+.sheet-body{flex:1;overflow:hidden}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:1fr auto;gap:6px var(--space);padding:12px calc(var(--space)*2.5);width:100%;text-align:left}
+.row:hover{background:var(--soft2)}
+.row:active{transform:translateY(1px)}
+.row .t{grid-column:1;font:15px/1.35 var(--serif)}
+.row .m{grid-column:1;font-size:12.5px;color:var(--slate)}
+.row .s{grid-column:2;grid-row:1/3;align-self:center}
+
+/* un solo vocabulario de estado */
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border:1px solid;font:600 10.5px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
+.tag[data-state="done"]{color:var(--green);border-color:var(--green);background:var(--green-s)}
+.tag[data-state="turn"]{color:#6B5227;border-color:var(--amber);background:var(--amber-s)}
+.tag[data-state="queued"]{color:var(--slate);border-color:var(--line);background:var(--paper)}
+.tag[data-state="error"]{color:var(--red);border-color:var(--red);background:var(--red-s)}
+.tag[data-state="live"]{color:var(--paper);border-color:var(--ink);background:var(--ink)}
+.tag[data-state="live"] .dot{width:5px;height:5px;background:var(--paper);margin-right:5px;border-radius:50%;animation:pulse 2.4s ease-out infinite}
+@keyframes pulse{0%,70%,100%{opacity:.45}35%{opacity:1}}
+
+/* error inline: el mismo estado, más explicación */
+.row-error{padding:0 calc(var(--space)*2.5) 12px;margin-top:-4px;font-size:12.5px;color:var(--red);display:flex;gap:6px;align-items:baseline}
+.row-error a{color:var(--red)}
+
+/* conversación: la misma hoja, otro contenido */
+.turns{padding:calc(var(--space)*2) calc(var(--space)*2.5);display:grid;gap:18px}
+.turn{display:grid;gap:5px}
+.turn .who{font:600 10.5px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--meta)}
+.turn p{margin:0;font:15px/1.5 var(--serif);color:var(--ink)}
+.turn.you p{color:var(--slate)}
+.turn .meta{font-size:12px;color:var(--slate2)}
+.composer{border-top:1px solid var(--line);padding:calc(var(--space)*2) calc(var(--space)*2.5)}
+.composer .box{border:1px solid var(--ink);padding:9px 10px;min-height:64px;font:14px/1.45 var(--mono);color:var(--slate2)}
+.composer .row2{display:flex;align-items:center;gap:var(--space);margin-top:var(--space)}
+.composer .hint{font-size:12px;color:var(--muted);margin:0}
+
+/* vacío: una sola forma de decirlo */
+.empty{padding:calc(var(--space)*4) calc(var(--space)*2.5);text-align:left}
+.empty p{margin:0;font:15px/1.5 var(--serif);color:var(--slate)}
+
+[hidden]{display:none !important}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+  .btn:active,.row:active{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="back" aria-label="Volver al tema">&#8592;</button>
+  <span class="brand">Learnings</span>
+  <nav class="crumbs" aria-label="Ruta">
+    <a href="#">Aprendizaje por refuerzo</a><span class="sep">/</span><span aria-current="page">Las cinco piezas</span>
+  </nav>
+  <div class="bar-right">
+    <div class="seg" role="tablist" aria-label="Panel lateral">
+      <button role="tab" id="tab-tasks" aria-controls="panel-tasks" aria-selected="true">Tareas<span class="num">3</span></button>
+      <button role="tab" id="tab-tutor" aria-controls="panel-tutor" aria-selected="false">Tutor</button>
+    </div>
+    <button class="btn">Continuar</button>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="rail" aria-label="Tu ruta">
+    <p class="eyebrow">Tu ruta</p>
+    <h2>Aprendizaje por refuerzo</h2>
+    <ol class="route">
+      <li><a href="#"><span class="n">1</span>El problema que solo existe en el tiempo</a></li>
+      <li><a href="#" aria-current="page"><span class="n">2</span>Las cinco piezas</a></li>
+      <li><a href="#"><span class="n">3</span>Un paso completo</a></li>
+      <li><a href="#"><span class="n">4</span>Los cuatro conceptos que se confunden</a></li>
+      <li><a href="#"><span class="n">5</span>Explorar o explotar</a></li>
+      <li><a href="#"><span class="n">6</span>El retorno y el descuento</a></li>
+    </ol>
+    <p class="rail-foot"><strong class="num">1</strong> de 6 partes cerradas · <strong class="num">4</strong> de 5 respuestas correctas</p>
+  </aside>
+
+  <main class="part" id="parte">
+    <div class="part-body">
+      <p class="kicker">Parte 2 de 6</p>
+      <h1>Las cinco piezas</h1>
+      <p class="lede">Un agente que aprende necesita cinco piezas y ninguna sobra. Si falta una, el bucle se rompe y el sistema deja de aprender sin avisar.</p>
+      <p>El <strong>agente</strong> elige; el <strong>entorno</strong> responde con un estado nuevo y una <strong>recompensa</strong>. La <strong>política</strong> decide qué hacer con lo que sabe, y el <strong>valor</strong> estima lo que todavía no ha pasado. Las dos últimas son las que se confunden.</p>
+      <p>La recompensa no dice qué estuvo bien: dice cuánto. Atribuir ese número a la acción correcta es el problema completo del aprendizaje por refuerzo.</p>
+      <aside class="callout"><b>Un error de lectura frecuente:</b> la política no es una tabla de reglas que el programador escribe, es la función que el agente ajusta con cada paso.</aside>
+
+      <section class="gate" aria-labelledby="gate-h">
+        <div class="gate-head">
+          <h3 id="gate-h">Comprueba las cinco piezas</h3>
+          <span class="tag" data-state="turn">Tu turno</span>
+        </div>
+        <div class="gate-opts" role="group" aria-label="Opciones">
+          <button aria-pressed="false"><span class="k">A</span>La recompensa y el valor son lo mismo.</button>
+          <button aria-pressed="true"><span class="k">B</span>La política elige y el valor estima.</button>
+          <button aria-pressed="false"><span class="k">C</span>El entorno es el que aprende.</button>
+        </div>
+        <div class="gate-foot">
+          <button class="btn primary">Comprobar respuesta</button>
+          <p class="gate-hint">El motor pide una respuesta antes de dejar avanzar a la parte 3.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <aside class="sheet" aria-label="Panel del estudio">
+    <section id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" class="sheet-body">
+      <header class="sheet-head">
+        <h2>Tareas</h2><span class="count num">3 abiertas</span>
+        <button class="close" aria-label="Cerrar panel">&#215;</button>
+      </header>
+      <ul class="rows">
+        <li>
+          <button class="row">
+            <span class="t">Leer la parte 3: «Un paso completo»</span>
+            <span class="m">Encolada · depende de la respuesta de arriba</span>
+            <span class="s"><span class="tag" data-state="queued">En cola</span></span>
+          </button>
+        </li>
+        <li>
+          <button class="row">
+            <span class="t">Explicar la diferencia entre recompensa y valor</span>
+            <span class="m">El tutor está escribiendo…</span>
+            <span class="s"><span class="tag" data-state="live"><span class="dot"></span>En curso</span></span>
+          </button>
+        </li>
+        <li>
+          <button class="row">
+            <span class="t">Contrastar con el ejemplo del laberinto</span>
+            <span class="m">No se pudo abrir el ejemplo</span>
+            <span class="s"><span class="tag" data-state="error">Error</span></span>
+          </button>
+          <p class="row-error">La parte no tiene ejemplo guardado. <a href="#">Regenerar el ejemplo</a></p>
+        </li>
+      </ul>
+      <section aria-labelledby="done-h">
+        <header class="sheet-head" style="border-top:1px solid var(--line)">
+          <h2 id="done-h">Hechas</h2><span class="count num">2</span>
+        </header>
+        <ul class="rows">
+          <li>
+            <button class="row">
+              <span class="t">Responder: el problema que solo existe en el tiempo</span>
+              <span class="m">Acertada a la primera</span>
+              <span class="s"><span class="tag" data-state="done">Hecha</span></span>
+            </button>
+          </li>
+          <li>
+            <button class="row">
+              <span class="t">Escribir las cinco piezas con tus palabras</span>
+              <span class="m">Corregida una vez</span>
+              <span class="s"><span class="tag" data-state="done">Hecha</span></span>
+            </button>
+          </li>
+        </ul>
+      </section>
+    </section>
+
+    <section id="panel-tutor" role="tabpanel" aria-labelledby="tab-tutor" class="sheet-body" hidden>
+      <header class="sheet-head">
+        <h2>Tutor</h2><span class="tag" data-state="live"><span class="dot"></span>Pensando</span>
+        <button class="close" aria-label="Cerrar panel">&#215;</button>
+      </header>
+      <div class="turns">
+        <div class="turn you">
+          <span class="who">Tú</span>
+          <p>No entiendo por qué el valor no es la recompensa.</p>
+        </div>
+        <div class="turn">
+          <span class="who">Tutor</span>
+          <p>La recompensa es lo que ya cobraste. El valor es lo que esperas cobrar desde aquí si sigues la política que tienes hoy.</p>
+          <span class="meta">Parte 2 · Las cinco piezas</span>
+        </div>
+      </div>
+      <div class="composer">
+        <div class="box" aria-label="Escribe al tutor">Pregunta sobre la parte…</div>
+        <div class="row2">
+          <button class="btn" style="width:var(--ctl);padding:0;justify-content:center" aria-label="Enviar la pregunta">&#8599;</button>
+          <p class="hint">Una pregunta a la vez; el tutor lee esta parte.</p>
+        </div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script>
+const tabs = [["tab-tasks","panel-tasks"],["tab-tutor","panel-tutor"]];
+for (const [tabId, panelId] of tabs) {
+  const tab = document.getElementById(tabId);
+  tab.addEventListener("click", () => {
+    for (const [t, p] of tabs) {
+      const on = t === tabId;
+      document.getElementById(t).setAttribute("aria-selected", String(on));
+      document.getElementById(p).hidden = !on;
+    }
+  });
+}
+document.querySelectorAll(".gate-opts button").forEach((b) =>
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".gate-opts button").forEach((o) => o.setAttribute("aria-pressed", "false"));
+    b.setAttribute("aria-pressed", "true");
+  })
+);
+</script>
+</body>
+</html>
