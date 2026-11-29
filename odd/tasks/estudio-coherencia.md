@@ -34,8 +34,8 @@ S10. The five named rule sets, as applied:
 
 | ID | Task | Commit |
 | --- | --- | --- |
-| T1 | `design/system.html`: token board with the Studio's light/night palette, the five private families, the scale in use, radius, shadows, motion, the core components and the four live knobs | pending |
-| T2 | `design/estudio-coherencia/`: three coherence directions plus `design.json` | pending |
+| T1 | `design/system.html`: token board with the Studio's light/night palette, the five private families, the scale in use, radius, shadows, motion, the core components and the four live knobs | `docs(design): resync the design system with the nine stylesheets (#496)` |
+| T2 | `design/estudio-coherencia/`: three coherence directions plus `design.json` | `docs(design): tres direcciones para una sola piel en el Estudio (#496)` |
 | T3 | Verification: contrast, external URLs, states covered, manifest in sync | pending |
 
 ## Log
