@@ -188,3 +188,16 @@ test("the word floor is reported even beside another problem", () => {
   assert.ok(problems.some((problem) => /repeats speaker "A"/.test(problem)), problems.join("; "));
   assert.ok(problems.some((problem) => /only 18 words/.test(problem)), problems.join("; "));
 });
+
+test("a capsule declares the learner's voices instead of taking the default roster", () => {
+  const spec = capsule();
+  delete spec.voices;
+  some(spec, "a capsule declares the learner's voices");
+});
+
+test("the voices a learner picks resolve to the ids their engine speaks", () => {
+  assert.deepEqual(resolveVoices({ style: "charla", voices: { A: "Alex", B: "Dora" } }), {
+    A: { name: "Alex", voice: "em_alex" },
+    B: { name: "Dora", voice: "ef_dora" },
+  });
+});

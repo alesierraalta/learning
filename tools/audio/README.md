@@ -65,7 +65,9 @@ the style's roster:
 | `formal` | Alvaro | — |
 
 `A` is the host or the explainer, so `entrevista` opens with Elvira asking and
-Alvaro answering.
+Alvaro answering. A capsule always declares its `voices` map: the learner chose
+those voices by ear, so the style's default roster is never a substitute and
+`validate` refuses a capsule without the map.
 
 ## Free offline voices (Kokoro)
 
@@ -77,8 +79,10 @@ python3 -m venv ~/.cache/kokoro-venv
 ~/.cache/kokoro-venv/bin/pip install kokoro soundfile
 ```
 
-Declare one of the three Spanish voices in the spec's `voices` map — `ef_dora`
-(female), `em_alex` or `em_santa` (male) — and run the other synth:
+Declare one of the three Spanish voices in the spec's `voices` map — `Dora`
+(`ef_dora`, female), `Alex` (`em_alex`) or `Santa` (`em_santa`, male) — and run
+the other synth. The spec names the voice, not the engine id: `Alex` and `Dora`
+are the two voices the audio mode's capsules speak in.
 
 ```bash
 python3 tools/audio/kokoro.py --spec <spec> --out ~/.cache/learning-audio/<name>
@@ -147,8 +151,8 @@ part rather than padding it.
 - an `.srt` built from the synthesiser's word boundaries, so the transcript is
   the audio and not a second copy of the script;
 - `<work>/report.json`: the measured duration, loudness and true peak, the
-  turns, the cues, the voices and the estimated-vs-actual minutes, so a delivery
-  can be audited later.
+  turns, the cues, the voices (each with its name and the engine id that spoke),
+  and the estimated-vs-actual minutes, so a delivery can be audited later.
 
 ## Failure modes
 

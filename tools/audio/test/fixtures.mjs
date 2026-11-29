@@ -45,6 +45,7 @@ export function capsule(overrides = {}) {
     style: "formal",
     capsule: true,
     minutes: 6,
+    voices: { A: "Alex" },
     chapters: [concept("c1", 1), concept("c2", 2), concept("c3", 3), concept("c4", 4)],
     ...overrides,
   };

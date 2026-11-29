@@ -94,7 +94,11 @@ async function main() {
     title: spec.title,
     topic: spec.topic,
     style: spec.style,
-    voices: Object.fromEntries(Object.entries(voices).map(([speaker, entry]) => [speaker, entry.name])),
+    // Name and the id it actually spoke with: a report that carries only the
+    // label cannot tell a substituted voice from the chosen one.
+    voices: Object.fromEntries(
+      Object.entries(voices).map(([speaker, entry]) => [speaker, { name: entry.name, voice: entry.voice }]),
+    ),
     minutes: { target: planned.target, estimated: planned.minutes, actual: Math.round(probed.duration / 60 * 10) / 10 },
     words: planned.words,
     turns: planned.turns,

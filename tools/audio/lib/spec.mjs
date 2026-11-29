@@ -6,11 +6,16 @@ import { readFileSync } from "node:fs";
 
 export const STYLES = ["debate", "entrevista", "charla", "formal"];
 
-// The vault only has three Spanish (Spain) voices; one podcast keeps one accent,
-// so a two-host style is Alvaro + Elvira and nothing else.
+// The names a spec may use, each with the id the engine actually speaks: the
+// table is the only place a name turns into a voice. Alvaro and Elvira are the
+// vault's Spanish (Spain) edge-tts voices; Alex, Dora and Santa are Kokoro's
+// Spanish ones, so a capsule names the voices the learner picked by ear.
 export const VOICES = {
   Alvaro: "es-ES-AlvaroNeural",
   Elvira: "es-ES-ElviraNeural",
+  Alex: "em_alex",
+  Dora: "ef_dora",
+  Santa: "em_santa",
 };
 
 export const RATE = "-4%";
@@ -63,6 +68,9 @@ export function validate(spec) {
   const problems = [];
   const profile = resolveProfile(spec);
   if (spec.capsule !== undefined && typeof spec.capsule !== "boolean") problems.push("capsule must be a boolean");
+  // A capsule is made for one learner out of their own blocks, in the voices
+  // they picked: a missing map would record the style's default roster instead.
+  if (spec.capsule === true && !spec.voices) problems.push("a capsule declares the learner's voices: add a voices map");
   for (const key of ["part", "title", "topic"]) {
     if (!spec[key]) problems.push(`missing "${key}"`);
   }

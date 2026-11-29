@@ -51,7 +51,8 @@
 ## Cápsulas
 
 - Usa la skill `learnings-audio` en su perfil de cápsula: `audios/<sesion>/<bloque>.m4a` con `audios/<sesion>/<bloque>.srt` al lado. Escribe la spec en `tools/audio/specs/audio-<sesion>-<bloque>.json` con `"capsule": true`, el id del bloque en `part` y el id de la sesión en `topic`; `minutes` vale de 5 a 8 (6 por defecto).
-- La cápsula es un **diálogo entre dos voces**, nunca un narrador único: en la spec pon `"style": "charla"` y `voices` con las dos voces que eligió la persona, `{ "A": "Alex", "B": "Dora" }`. Las dos se alternan por turnos, un capítulo por concepto. La persona las eligió para el modo audio porque la conversación le mantiene la atención mientras entrena, y una sola voz la pierde.
+- La cápsula es un **diálogo entre dos voces**, nunca un narrador único: en la spec pon `"style": "charla"` y el mapa `voices`, que es **obligatorio**: `{ "A": "Alex", "B": "Dora" }`. Las dos se alternan por turnos, un capítulo por concepto. La persona las eligió para el modo audio porque la conversación le mantiene la atención mientras entrena, y una sola voz la pierde.
+- Los nombres del mapa son los del motor, no etiquetas libres: `Alex`, `Dora` y `Santa` son las voces españolas de Kokoro (`em_alex`, `ef_dora`, `em_santa`), y `Alvaro` y `Elvira` las de edge-tts. Una spec de cápsula **sin `voices` no valida**: el roster por defecto del estilo no vale por la elección de la persona, y un nombre que el motor no conoce falla al grabar en vez de sonar con otra voz.
 - Cada cápsula dura de 5 a 8 minutos y lleva **un capítulo por concepto**, en el mismo orden de `sesion.json`. Cada afirmación, número y ejemplo sale de las fuentes de la sesión; una fuente delgada da una cápsula más corta, nunca relleno general. No escribas la transcripción en el chat ni en el vault como texto de lectura.
 
 ## Cómo escribir las preguntas de desarrollo

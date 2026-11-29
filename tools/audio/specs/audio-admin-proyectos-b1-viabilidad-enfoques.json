@@ -1,0 +1,77 @@
+{
+  "part": "b1-viabilidad-enfoques",
+  "title": "Viabilidad y enfoques de desarrollo",
+  "topic": "admin-proyectos",
+  "style": "charla",
+  "capsule": true,
+  "minutes": 6,
+  "voices": {
+    "A": "Alex",
+    "B": "Dora"
+  },
+  "chapters": [
+    {
+      "title": "Estudios de viabilidad",
+      "segments": [
+        {
+          "speaker": "A",
+          "text": "Comenzamos esta cápsula sobre viabilidad y desarrollo de proyectos analizando el caso conductor del Hospital San Andrés. Antes de comprometer un solo dólar del millón doscientos mil asignados para modernizar quirófanos y desplegar telemedicina, la dirección del centro debe responder una pregunta ineludible: ¿este proyecto realmente se puede realizar y justifica la inversión de recursos públicos y privados? Para responderla con rigor profesional, la formulación exige estudios previos de viabilidad integral en múltiples dimensiones interconectadas."
+        },
+        {
+          "speaker": "B",
+          "text": "Y esa evaluación previa jamás se limita a una sola dimensión superficial, Álvaro. La viabilidad comercial comprueba primero que exista una demanda real y suficiente de pacientes, verificando que se atenderán las cincuenta mil consultas anuales proyectadas para el nuevo servicio clínico ambulatorio. Si los usuarios no necesitan el servicio, cualquier esfuerzo posterior será un desperdicio absoluto. Pero además necesitamos comprobar la viabilidad técnica para confirmar que poseemos la tecnología médica avanzada, los planos de ingeniería aprobados y la capacidad constructiva local necesarias para ejecutar la obra física."
+        },
+        {
+          "speaker": "A",
+          "text": "A esos análisis se suma la viabilidad económica y financiera, que compara minuciosamente los costos de inversión y mantenimiento frente a los beneficios tangibles e intangibles esperados. No se trata simplemente de levantar paredes o escribir código informático, sino de comprobar si los ingresos proyectados o el retorno social justifican los fondos movilizados en el tiempo. Sin estos estudios previos de viabilidad comercial, técnica, económica, ambiental y legal, autorizar el inicio del proyecto constituiría una grave negligencia de gestión institucional."
+        },
+        {
+          "speaker": "B",
+          "text": "Totalmente de acuerdo. Un proyecto se formula para generar valor concreto y sostenible, no para consumir presupuesto a ciegas. Si los números no garantizan sostenibilidad financiera, si la normativa técnica impide la habilitación sanitaria o si los usuarios rechazan la atención digital, la recomendación profesional responsable en la fase de viabilidad es suspender o reformular la iniciativa antes de incurrir en pérdidas irreversibles para la organización hospitalaria."
+        }
+      ]
+    },
+    {
+      "title": "Enfoques predictivo y adaptativo",
+      "segments": [
+        {
+          "speaker": "A",
+          "text": "Una vez confirmada la viabilidad integral, el siguiente reto metodológico fundamental es definir cómo se ejecutará y controlará el trabajo. En el Hospital San Andrés conviven dos naturalezas operativas completamente distintas: por un lado la obra física de las salas de cirugía, y por otro el software de atención médica digital. Esta coexistencia muestra con absoluta claridad cuándo conviene adoptar un enfoque predictivo y cuándo recurrir a un enfoque adaptativo según la incertidumbre del alcance."
+        },
+        {
+          "speaker": "B",
+          "text": "Es una distinción esencial para el éxito del proyecto. Para la obra civil de los quirófanos el alcance se define con exactitud desde los planos arquitectónicos iniciales y los requisitos técnicos son sumamente estables y conocidos. Ahí aplicamos un ciclo de vida predictivo o tradicional: planificamos minuciosamente cada fase secuencial, desde las demoliciones hasta las redes sanitarias de gases clínicos, y ejecutamos paso a paso con alcance fijo, minimizando las desviaciones respecto al plan de referencia establecido."
+        },
+        {
+          "speaker": "A",
+          "text": "En contraste radical, la plataforma digital de telemedicina opera en un entorno de alta volatilidad tecnológica y requisitos emergentes. Las necesidades de los facultativos y las expectativas de los pacientes evolucionan constantemente al interactuar con el sistema clínico en pruebas reales. Intentar fijar todas las pantallas, flujos y algoritmos en un documento cerrado desde el primer día provocaría entregar una aplicación obsoleta al cabo de pocos meses. Por eso el software requiere un enfoque adaptativo o ágil basado en la experimentación controlada."
+        },
+        {
+          "speaker": "B",
+          "text": "Tal cual. El enfoque adaptativo trabaja mediante ciclos cortos de dos o tres semanas, entregando valor funcional de forma incremental y continua. Cada iteración permite recoger comentarios directos del personal sanitario y reajustar las prioridades del desarrollo tecnológico para el siguiente sprint. La buena dirección de proyectos no impone un modelo único por capricho de moda, sino que elige entre predictivo o adaptativo según la estabilidad del alcance y el nivel de incertidumbre de cada entregable."
+        }
+      ]
+    },
+    {
+      "title": "Criterios formales de cierre",
+      "segments": [
+        {
+          "speaker": "A",
+          "text": "Llegamos a la etapa final de todo ciclo de trabajo: el cierre formal del proyecto. Existe una confusión muy extendida entre personas inexpertas que creen que un proyecto termina simplemente cuando vence la fecha marcada en el cronograma o cuando se agota el saldo disponible en la cuenta bancaria. Pero en la administración rigurosa de proyectos, la finalización formal responde a criterios de gobernanza, auditoría técnica y acuerdos contractuales muy específicos y documentados."
+        },
+        {
+          "speaker": "B",
+          "text": "La primera condición formal y natural de cierre es el cumplimiento cabal de los objetivos pactados y la aceptación formal de los entregables por parte del cliente o patrocinador. En nuestro hospital, esto ocurre cuando los quirófanos están concluidos, certificados técnicamente y transferidos al equipo médico con las actas de entrega firmadas. Pero también existen motivos de término anticipado legítimos: por ejemplo, cuando las metas se vuelven imposibles de alcanzar por barreras técnicas insuperables o costos desproporcionados."
+        },
+        {
+          "speaker": "A",
+          "text": "Otra condición determinante de cierre formal es la extinción definitiva de la necesidad que motivó la iniciativa. Si por cambios epidemiológicos, legales o estratégicos la demanda desaparece por completo, prolongar el trabajo carece de todo sentido económico y ético. El cierre formal transfiere los activos a operaciones, libera contractualmente a los equipos, archiva la documentación técnica y registra las lecciones aprendidas para futuros proyectos. Agotar los fondos sin entregables aprobados jamás constituye un cierre formal válido."
+        },
+        {
+          "speaker": "B",
+          "text": "Exactamente. Para asimilar plenamente este bloque, los invitamos a responder en voz alta las siguientes preguntas de reflexión: ¿cómo se diferencian los estudios de viabilidad comercial, técnica y económica al formular una iniciativa? ¿Qué factores determinan la elección entre un enfoque predictivo de obra física y un ciclo adaptativo de software? Y finalmente, ¿bajo qué condiciones formales concluye legítimamente un proyecto más allá de que venza el plazo del cronograma?"
+        }
+      ]
+    }
+  ]
+}

@@ -95,8 +95,12 @@ Synthesis needs the venv with `edge-tts` (on the VPS); rendering needs only
 
 edge-tts remains the default. For the learner's free, offline voices create
 the venv once with `python3 -m venv ~/.cache/kokoro-venv` and
-`~/.cache/kokoro-venv/bin/pip install kokoro soundfile`. Declare `ef_dora`
-(female), `em_alex` or `em_santa` (male) in the spec's `voices` map and run:
+`~/.cache/kokoro-venv/bin/pip install kokoro soundfile`. A spec names the
+voice, never the engine id: `Dora` (`ef_dora`, female), `Alex` (`em_alex`) or
+`Santa` (`em_santa`, male) in the `voices` map, and the one shared table turns
+each name into the id its engine speaks. A capsule's `voices` map is not
+optional — the learner picked those voices by ear, so `validate` refuses a
+capsule without one. Then run:
 
 ```bash
 python3 tools/audio/kokoro.py --spec <spec> --out ~/.cache/learning-audio/<name>
