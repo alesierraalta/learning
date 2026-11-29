@@ -9,13 +9,18 @@ export const STYLES = ["debate", "entrevista", "charla", "formal"];
 // The names a spec may use, each with the id the engine actually speaks: the
 // table is the only place a name turns into a voice. Alvaro and Elvira are the
 // vault's Spanish (Spain) edge-tts voices; Alex, Dora and Santa are Kokoro's
-// Spanish ones, so a capsule names the voices the learner picked by ear.
+// Spanish ones, so a capsule names the voices the learner picked by ear. Nico
+// and Vera are Chatterbox clones: their id names the engine and the reference
+// clip, because a cloned voice is identified by that clip and not by a model
+// voice, and the take's `voice` is what keeps two clones out of one cache slot.
 export const VOICES = {
   Alvaro: "es-ES-AlvaroNeural",
   Elvira: "es-ES-ElviraNeural",
   Alex: "em_alex",
   Dora: "ef_dora",
   Santa: "em_santa",
+  Nico: "chatterbox:hombre",
+  Vera: "chatterbox:mujer",
 };
 
 export const RATE = "-4%";
@@ -51,12 +56,14 @@ export function resolveVoices(spec) {
 }
 
 // The id's shape names the engine that can speak it: edge-tts speaks its
-// xx-XX-XxxNeural voices, Kokoro its two-letter ef_/em_ names. A value that is
-// neither is a label nobody defined: no engine can record it, and a report
-// would name an id that does not exist.
+// xx-XX-XxxNeural voices, Kokoro its two-letter ef_/em_ names, Chatterbox its
+// `chatterbox:<clip>` clones. A value that is none of them is a label nobody
+// defined: no engine can record it, and a report would name an id that does not
+// exist.
 function engineOf(voice) {
   if (/^[a-z]{2,3}-[A-Z]{2,3}-[A-Za-z]+Neural$/.test(voice)) return "edge-tts";
   if (/^(?:ef|em)_[a-z]+$/.test(voice)) return "kokoro";
+  if (/^chatterbox:[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(voice)) return "chatterbox";
   return null;
 }
 

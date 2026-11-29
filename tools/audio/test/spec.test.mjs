@@ -202,6 +202,15 @@ test("the voices a learner picks resolve to the ids their engine speaks", () => 
   });
 });
 
+// A cloned voice is identified by its reference clip, so its id names the engine
+// and the clip: the take's `voice` is what keeps two clones from sharing a cache.
+test("the cloned voices resolve to engine-qualified ids", () => {
+  assert.deepEqual(resolveVoices({ style: "charla", voices: { A: "Nico", B: "Vera" } }), {
+    A: { name: "Nico", voice: "chatterbox:hombre" },
+    B: { name: "Vera", voice: "chatterbox:mujer" },
+  });
+});
+
 // The gate runs before any recording, and one spec is recorded by one
 // synthesizer: neither promise was driven until the voices table grew.
 const twoVoiceCapsule = (voices) => conversation({ capsule: true, minutes: 6, style: "charla", voices });
@@ -217,4 +226,7 @@ test("a voice no engine knows is refused before a single word is recorded", () =
 
 test("one spec is one synthesizer: its voices cannot come from two engines", () => {
   some(twoVoiceCapsule({ A: "Alex", B: "Alvaro" }), "recorded by different engines");
+  some(twoVoiceCapsule({ A: "Nico", B: "Alex" }), "recorded by different engines");
+  // The clones are one engine, so a capsule in Nico and Vera records in one pass.
+  assert.deepEqual(validate(twoVoiceCapsule({ A: "Nico", B: "Vera" })), []);
 });

@@ -114,6 +114,28 @@ each `<key>.json` marks `boundaries_source` as estimated: words are spread
 over the measured audio and the last one ends with the turn. The `.srt` is
 approximate, not an alignment.
 
+### Cloned voices (Chatterbox)
+
+Chatterbox Multilingual clones a voice from a reference clip: it is local, MIT
+and the most natural of the free engines, and it costs CPU, so it runs on the
+mini PC and not on the VPS. The venv lives at `~/voz/chatterbox`; the spec names
+`Nico` (`chatterbox:hombre`) or `Vera` (`chatterbox:mujer`), and nothing else
+changes — one spec is still one engine, so a pair mixing a clone with `Alex` or
+`Alvaro` is refused.
+
+```bash
+python3 tools/audio/chatterbox.py --spec <spec> --out ~/.cache/learning-audio/<name>
+```
+
+Each clone needs its clip at `~/.cache/learning-audio/voices/chatterbox/`:
+`hombre.wav` for Nico, `mujer.wav` for Vera (`.mp3` also works). The clips in use
+are synthetic Spanish references until real ones exist; replacing the content of
+a clip keeps its id, so re-record with `--force` or the old take stays in the
+cache. The model loads once per run and speaks every turn of the spec in that
+one process, so a full spec costs one load and a cached run costs none. The
+command writes the same cache the renderer reads, and each JSON marks
+`boundaries_source` as estimated: Chatterbox returns no word timings.
+
 ## 6. Verify, then report
 
 1. the render printed a duration inside 18–22 minutes and the chapter count

@@ -105,6 +105,59 @@ timings"`. The words are spread over the measured duration of the recording,
 with the last boundary at the end of the turn; the resulting `.srt` is
 approximate, not a measured alignment.
 
+## Cloned voices (Chatterbox)
+
+Chatterbox Multilingual (MIT, about 500M parameters, fully local) speaks in a
+voice cloned from a reference clip. It is the closest to a commercial engine of
+the free options and the one chosen by ear, at the price of CPU: it runs on the
+mini PC, not on the VPS. The venv lives outside this repository, because the
+engine never depends on it:
+
+```bash
+python3 -m venv ~/voz/chatterbox                       # the documented default
+~/voz/chatterbox/bin/pip install chatterbox-tts torchaudio
+```
+
+Declare `Nico` or `Vera` in the spec's `voices` map and run the third synth:
+
+```bash
+python3 tools/audio/chatterbox.py --spec <spec> --out ~/.cache/learning-audio/<name> \
+  --references ~/.cache/learning-audio/voices/chatterbox
+```
+
+| name | id, and the take's `voice` | reference clip |
+| --- | --- | --- |
+| `Nico` | `chatterbox:hombre` | `<references>/hombre.wav` |
+| `Vera` | `chatterbox:mujer` | `<references>/mujer.wav` |
+
+A cloned voice has no installed id: it **is** its clip. So the cache cannot key
+on the plain name — two different clips would collide — and each take records
+the engine-qualified id instead, `chatterbox:hombre`. The clip is `.wav` or
+`.mp3`; a missing one is refused before the model is loaded, with the file it
+looked for and the directory it looked in. The one spec is still one engine: a
+spec mixing `Nico` with `Alex` or `Alvaro` does not validate.
+
+The two clips used today are **synthetic Spanish references**, not recordings of
+a person; a real clip of a real Spanish voice replaces them without touching a
+spec. Replacing the *content* of a clip is the one change the cache cannot see
+— the id, and therefore the key, stays the same — so re-run with `--force` (or
+empty the cache) when a clip changes, or the old take keeps playing.
+
+The model is loaded **once per run** and every turn is spoken in that single
+child process, because one load costs minutes: a run pays it once, a cached run
+pays nothing, and `--force` pays it again. Budget minutes for the load on the
+12-core mini PC and seconds per turn; that CPU cost is why this engine records
+there and not on the VPS, while `render.mjs` still runs wherever ffmpeg is.
+`--python` (or `CHATTERBOX_PYTHON`) selects another interpreter and
+`CHATTERBOX_REFERENCES` moves the clips. The test suite uses `--python` for a
+fake interpreter and never loads the model.
+
+It writes the same `<key>.mp3` and `<key>.json` cache `render.mjs` reads, with
+the same lift towards -16 LUFS, and Chatterbox returns no word timings, so each
+JSON says `"boundaries_source": "estimated:proportional word count, not
+Chatterbox word timings"`. The words are spread over the measured duration of
+the take and the last boundary ends with it: the `.srt` is approximate.
+
 ## Capsules
 
 The `audio` study mode plays one capsule per block that was not already known.
@@ -166,6 +219,7 @@ part rather than padding it.
 | `edge-tts is not installed` | `synth.py` needs the venv that has `edge-tts`; install it there, not here |
 | `neither a known voice nor an engine id` | the spec names a label nobody defined: use a name from the voices table, or a real engine id |
 | `are recorded by different engines` | one spec is recorded by one synthesizer: keep every voice on the same engine |
+| `missing voice reference` | a Chatterbox clone has no clip yet: save `<references>/<clip>.wav` (or `.mp3`), the message names the file and the directory |
 
 Synthesis stops at the first network error and keeps the cache, so re-running
 resumes where it stopped instead of re-recording the whole part.
@@ -178,5 +232,6 @@ resumes where it stopped instead of re-recording the whole part.
 - `lib/audio.mjs` — the recorded cache: load, verify the words, measure.
 - `synth.py` — edge-tts, one take per turn, boundaries per take.
 - `kokoro.py` — free offline voices into the same cache, with estimated boundaries.
+- `chatterbox.py` — cloned voices into the same cache, one model load per run.
 - `render.mjs` — the one command that produces the `.m4a` and the `.srt`.
 - `test/` — the suites; they need `ffmpeg`, never the network or a real voice.
