@@ -305,7 +305,7 @@ h3 { font-weight: 700; }
 .quick-card .icon svg { width: 46px; height: 46px; }
 .quick-card h3 { font-size: 1.12rem; }
 
-.how { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+.how { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: calc(var(--space) * 3); align-items: center; }
 .how .preview { border: 2px solid var(--line); border-radius: var(--ctl-radius); overflow: hidden; cursor: pointer; background: var(--paper); }
 .how .preview:hover { border-color: var(--ink); }
 .how .preview svg { display: block; width: 100%; height: auto; }
