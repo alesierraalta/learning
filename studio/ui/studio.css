@@ -311,6 +311,11 @@ h3 { font-weight: 700; }
 .how .preview svg { display: block; width: 100%; height: auto; }
 .how ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; }
 .how li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start; }
+/* El tutorial de Inicio es una invitación, no una sección: se lee en un vistazo y cabe en
+   su presupuesto de altura. La densidad se ajusta aquí, no bajando la escala del sistema. */
+.how h3 { margin: 0 0 4px; font-size: 1.15rem; }
+.how p { margin: 0; font-size: 15px; line-height: 1.5; }
+.how .eyebrow { margin: 0 0 4px; font-size: 11px; letter-spacing: .13em; text-transform: uppercase; }
 .how .n { width: 44px; height: 44px; border: 1px solid var(--ink); border-radius: var(--ctl-radius); display: grid; place-items: center; font-weight: 700; font-size: 1.2rem; }
 .how b { display: block; font-size: 1.15rem; }
 .how span.t { color: var(--slate); }
