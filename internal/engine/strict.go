@@ -22,11 +22,20 @@ const (
 )
 
 // strictPlan is the plan's view of the part sequence: the parts in plan order
-// and, for remedial parts, the part they remedy.
+// and, for remedial parts, the part they remedy. refused carries every plan part
+// the sequence could not admit, with the reason, so a refusal is never a silent
+// drop (#506).
 type strictPlan struct {
 	order   []string
 	remedia map[string]string
 	parts   map[string]planPartDoc
+	refused []refusedPart
+}
+
+// refusedPart is one plan part the strict sequence refuses and why it does.
+type refusedPart struct {
+	id     string
+	reason string
 }
 
 func loadStrictPlan(r *rules.Rules, st *State, ws string) strictPlan {
@@ -38,29 +47,134 @@ func loadStrictPlan(r *rules.Rules, st *State, ws string) strictPlan {
 	if err != nil {
 		return sp
 	}
+	// The plan must be canonical before any part enters the sequence. partRel
+	// resolves a part by the FIRST textual match of its id, so two entries
+	// sharing an id let one entry vouch for the admission of another and the
+	// first match decide which note the engine reads: a repeated id refuses every
+	// entry carrying it instead of letting the first one win (#506).
+	declared := map[string]int{}
+	for _, p := range plan.Parts {
+		declared[p.ID]++
+	}
 	enrolled := map[string]bool{}
 	for _, id := range st.PartOrder {
 		enrolled[id] = true
 	}
 	seen := map[string]bool{}
+	refused := map[string]bool{}
 	var order []string
+	refuse := func(id, reason string) {
+		if refused[id] {
+			return
+		}
+		refused[id] = true
+		sp.refused = append(sp.refused, refusedPart{id: id, reason: reason})
+	}
 	for _, p := range plan.Parts {
+		if n := declared[p.ID]; n > 1 {
+			refuse(p.ID, fmt.Sprintf("is declared %d times in plan.json: a part id names exactly one entry, so the engine refuses every entry that carries it", n))
+			continue
+		}
+		// Every part in the sequence names artifacts (partRel builds
+		// explicaciones/Parte {index} - {slug}.md with its index and slug), so an
+		// unsafe id or slug is refused here, where the plan is loaded, and never
+		// taught: the parts a plan adds after planning reach this loop without
+		// validatePlanStructure (#506).
+		if reason := inadmissiblePart(p); reason != "" {
+			refuse(p.ID, reason)
+			continue
+		}
+		// remedia names the part it remedies, so it must be that id exactly.
+		// Trimming it here would silently rewire " p1 " onto a different part
+		// (#506 review R1-002), and a value naming no declared part would leave
+		// the chain dangling without saying so.
+		if remedialDeclared(p.Remedia) {
+			if p.Remedia != strings.TrimSpace(p.Remedia) {
+				refuse(p.ID, "has a remedia value with surrounding whitespace: name the part it remedies exactly, without spaces")
+				continue
+			}
+			if declared[p.Remedia] == 0 {
+				refuse(p.ID, fmt.Sprintf("remedies %q, which no part in plan.json declares", p.Remedia))
+				continue
+			}
+		}
 		sp.parts[p.ID] = p
-		if p.Remedia != "" {
+		if remedialDeclared(p.Remedia) {
 			sp.remedia[p.ID] = p.Remedia
 		}
-		if enrolled[p.ID] || p.Remedia != "" {
+		if enrolled[p.ID] || remedialDeclared(p.Remedia) {
 			order = append(order, p.ID)
 			seen[p.ID] = true
 		}
 	}
 	for _, id := range st.PartOrder {
-		if !seen[id] {
-			order = append(order, id)
+		// state.partOrder outlives a plan edit, so the id it carries is validated
+		// again here: a part the plan refused must not slip back into the sequence
+		// through the recorded order (#506).
+		if seen[id] || refused[id] {
+			continue
 		}
+		if !safeID(id) {
+			refuse(id, "has an unsafe id in state.partOrder: a part id is a single path segment")
+			continue
+		}
+		order = append(order, id)
 	}
 	sp.order = order
 	return sp
+}
+
+// inadmissiblePart names why a plan part may not join the strict sequence, or ""
+// when it may. Its id and slug become workspace path segments (partRel builds
+// explicaciones/Parte {index} - {slug}.md with them), so they are validated where
+// the plan is loaded and not only where each artifact path is built: a part that
+// escapes the workspace is refused, never taught (#506). A part that misses its
+// slug names no path at all, so it is refused with the reason that states what is
+// missing instead of vanishing from the sequence.
+func inadmissiblePart(p planPartDoc) string {
+	if !safeID(p.ID) {
+		return "has an unsafe id: a part id is a single path segment, never empty, \".\" or \"..\", and carries no separator"
+	}
+	if strings.TrimSpace(p.Slug) == "" {
+		return "misses its slug: every part names its note as explicaciones/Parte {index} - {slug}.md"
+	}
+	if !safeID(p.Slug) {
+		return fmt.Sprintf("has an unsafe slug %q: a slug is a single path segment and cannot leave the workspace", p.Slug)
+	}
+	return ""
+}
+
+// remedialDeclared reports whether a "remedia" value declares a remedial part: it
+// names the part the learner failed, never blank. This one criterion decides both
+// what loadStrictPlan admits as remedial and what planReceipt may leave out of the
+// planning hash (#506): a part whose "remedia" is empty or blank names nothing, so
+// it is an ordinary plan part — editing it stales planning like any other edit,
+// and it is validated as one instead of being granted the remedial exemption.
+func remedialDeclared(remedia string) bool { return strings.TrimSpace(remedia) != "" }
+
+// strictPlanRefusals reports every plan part the strict sequence refuses as one
+// FAIL check that names the part and the reason. A refusal is never silent: a
+// part that leaves the sequence without a check would let a run report
+// "accepted" while a planned part vanished from it (#506). The stages whose own
+// checks validate plan.json (plan_valid and planning_link) report the same defect
+// under their own id as well; a duplicated report is harmless, a skipped gate is
+// not. The gate never looks at the stage a caller asked for: the stage that
+// matters is the one the frontier would resolve, and reading it before the
+// frontier is the whole point (#506 review R1-001).
+func strictPlanRefusals(r *rules.Rules, st *State, ws string) []Check {
+	if !r.Thresholds.StrictFlow {
+		return nil
+	}
+	sp := loadStrictPlan(r, st, ws)
+	if len(sp.refused) == 0 {
+		return nil
+	}
+	reasons := make([]string, 0, len(sp.refused))
+	for _, ref := range sp.refused {
+		reasons = append(reasons, fmt.Sprintf("part %q %s", ref.id, ref.reason))
+	}
+	return []Check{failCheck("plan-canonical", strings.Join(reasons, "; ")+
+		"; plan.json must declare every part exactly once, with a safe id and slug, before this run can go on")}
 }
 
 // root is the planned part a remedial chain belongs to.
@@ -217,7 +331,8 @@ func failPart(r *rules.Rules, st *State, ws, stage, part, failure string, res ev
 	return Report{Status: "accepted", Stage: stage, NextStage: next, Part: nextPart, Checks: checks, Evidence: res.evidence}, ExitOK
 }
 
-// planReceipt hashes the plan without its remedial parts.
+// planReceipt hashes the plan without its remedial parts: the parts whose
+// "remedia" names what they remedy, the same criterion loadStrictPlan uses (#506).
 func planReceipt(ws, rel string) (string, error) {
 	raw, err := os.ReadFile(absPath(ws, rel))
 	if err != nil {
@@ -230,8 +345,10 @@ func planReceipt(ws, rel string) (string, error) {
 	if parts, ok := doc["parts"].([]any); ok {
 		kept := make([]any, 0, len(parts))
 		for _, p := range parts {
-			if m, ok := p.(map[string]any); ok && m["remedia"] != nil {
-				continue
+			if m, ok := p.(map[string]any); ok {
+				if rem, ok := m["remedia"].(string); ok && remedialDeclared(rem) {
+					continue
+				}
 			}
 			kept = append(kept, p)
 		}
