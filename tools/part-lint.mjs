@@ -21,14 +21,20 @@ const files = statSync(target).isDirectory()
   ? readdirSync(target).filter((f) => f.endsWith('.md')).map((f) => join(target, f))
   : [target];
 
+// Las figuras del kit: las cinco del contrato (`lk-stage`, `lk-codestep`,
+// `lk-tablestep`, `lk-guided`, `lk-lanes`), la escena, el recorrido clásico y las
+// piezas visuales (tarjetas, memoria, tablas, conjuntos, explorador, árbol). El motor
+// las quita igual (`sinFigurasDePaso` en `nota.mjs` y la regla `tamaño`), y como cada
+// figura guarda su spec en un `<script type="application/json">`, quitar el bloque
+// entero quita también ese JSON: su spec no es prosa. Lo que el lector sí lee —el
+// texto de fuera de las figuras— se sigue contando.
+const FIGURAS = 'stage|codestep|tablestep|guided|lanes|scene|walkthrough|story|cards|memory|tables|venn|explorer|tree';
+const SIN_FIGURAS = new RegExp(`<lk-(${FIGURAS})\\b[^>]*>[\\s\\S]*?<\\/lk-\\1>`, 'g');
+
 function prose(file) {
   let out = readFileSync(file, 'utf8');
   out = out.replace(/```[\s\S]*?```/g, ' ');              // código y bloques text
-  // Las figuras del kit: la escena, el recorrido clásico, el de fórmula o ejercicio
-  // y las piezas visuales (tarjetas, memoria, tablas, conjuntos, explorador). El
-  // motor las quita igual (`withoutPieces` y `proseStory`), para que su rechazo y
-  // esta medición coincidan.
-  out = out.replace(/<lk-(scene|walkthrough|story|cards|memory|tables|venn|explorer)[\s\S]*?<\/lk-\1>/g, ' '); // figuras
+  out = out.replace(SIN_FIGURAS, ' ');                     // figuras (con su JSON)
   out = out.replace(/^\|.*\|$/gm, ' ');                    // tablas
   out = out.replace(/^#{1,6}\s.*$/gm, ' ');                // títulos
   out = out.replace(/<[^>]+>/g, ' ');                      // etiquetas sueltas
