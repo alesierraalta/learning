@@ -3233,7 +3233,7 @@ test("the tutor panel widens from its left edge and leaves the page a readable c
   const splitter = page.locator(".drawer-splitter");
   assert.equal(await splitter.getAttribute("role"), "separator");
   assert.equal(await splitter.getAttribute("aria-orientation"), "vertical");
-  assert.equal(await splitter.getAttribute("aria-label"), "Ancho del tutor");
+  assert.equal(await splitter.getAttribute("aria-label"), "Ancho del panel");
   assert.equal(await splitter.getAttribute("aria-valuemin"), "360");
   assert.equal(await splitter.getAttribute("aria-valuemax"), "1020", "beside the page the panel stops at 1100px or leaves it 420px");
   assert.equal(await splitter.getAttribute("aria-valuenow"), "520");

@@ -432,6 +432,8 @@ body.drawer-resizing { cursor: col-resize; user-select: none; }
 body.drawer-resizing .stage { transition: none; pointer-events: none; }
 /* Reading mode: the chat takes the window and the page steps aside. */
 body.drawer-open.drawer-focus .panel { width: 100vw; }
+/* A sheet the size of the window is a page: the words keep a column, not one long line. */
+body.drawer-open.drawer-focus #panel > .drawer .thread { padding-inline: max(24px, calc((100vw - 780px) / 2)); }
 body.drawer-open.drawer-focus .stage { margin-right: 0; }
 body.drawer-focus .drawer-splitter { display: none; }
 /* The list folds away whole, heading included: the conversation keeps the panel. */
