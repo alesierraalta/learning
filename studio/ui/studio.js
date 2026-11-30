@@ -2723,10 +2723,9 @@
       { class: "reader-bar" },
       h("button", { class: "icon-btn reader-back", type: "button", "aria-label": "Volver", title: "Volver", onclick: () => go(quick || audio ? "#/" : `#/tema/${topicId}`) }, icon("back")),
       h("div", { class: "title" }, h("small", {}, kicker), title),
-      // El interruptor es parte de esta barra cuando la barra tiene sitio para él: en la
-      // mesa sí, y en el teléfono no, donde la fila es la vuelta, el título, Preguntar y
-      // el desplegable (allí la hoja se abre desde «Conversación de esta parte»).
-      innerWidth > 720 ? panelSwitch : null,
+      // El interruptor vive en la barra del shell, no en esta: aquí la fila es la vuelta,
+      // el título entero, el modo de lectura, Preguntar y el desplegable. La hoja se abre
+      // desde «Preguntar» o desde la píldora del shell.
       modeSwitch,
       barBtn(askAction.label, askAction.run, "btn small reader-ask", askAction.icon),
       moreButton,
