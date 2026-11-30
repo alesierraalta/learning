@@ -1,0 +1,77 @@
+{
+  "part": "b3-restricciones-reservas",
+  "title": "Triple restricción y estructura presupuestaria",
+  "topic": "admin-proyectos",
+  "style": "charla",
+  "capsule": true,
+  "minutes": 6,
+  "voices": {
+    "A": "Nico",
+    "B": "Vera"
+  },
+  "chapters": [
+    {
+      "title": "Triple restricción clásica",
+      "segments": [
+        {
+          "speaker": "A",
+          "text": "Abordamos ahora el núcleo de la gestión de límites y presupuestos en cualquier proyecto: la triple restricción clásica. Toda iniciativa de trabajo nace delimitada por tres variables inseparables e interdependientes: el alcance acordado, el tiempo estipulado en el cronograma y el costo autorizado en el presupuesto. En el Hospital San Andrés, el marco inicial comprometía modernizar veinte quirófanos en doce meses con un millón de dólares de presupuesto básico."
+        },
+        {
+          "speaker": "B",
+          "text": "Ese triángulo define un equilibrio matemático riguroso, Álvaro. Las tres variables están inquebrantablemente interconectadas: si el patrocinador decide ampliar el alcance a veintidós quirófanos, es físicamente imposible mantener inalterados el costo y el cronograma. Para asumir ese trabajo extra, el proyecto requerirá más tiempo de ejecución o bien un incremento presupuestario proporcional para contratar cuadrillas adicionales de construcción, equipos especializados y turnos dobles de trabajo."
+        },
+        {
+          "speaker": "A",
+          "text": "Y existe una trampa muy destructiva en la que caen directores inexpertos: cuando el cliente no otorga más dinero ni amplía el plazo de entrega, intentan compensar la ecuación rebajando especificaciones técnicas o recortando pruebas de funcionamiento. Pero en la administración profesional, la calidad no es un cuarto vértice negociable; se sitúa en el centro mismo de la triple restricción como un estándar innegociable que debe mantenerse intacto bajo cualquier circunstancia técnica."
+        },
+        {
+          "speaker": "B",
+          "text": "En un hospital rebajar la calidad sanitaria sería letal: instalar filtros de aire defectuosos o saltarse pruebas para ahorrar tiempo pondría vidas en peligro extremo por contaminación bacteriana. Y en software clínico, recortar calidad engendra fallos críticos y deuda técnica masiva. La triple restricción no pretende bloquear los cambios necesarios, sino transparentar su costo real en tiempo y dinero para que las decisiones se tomen con disciplina, madurez y honestidad técnica."
+        }
+      ]
+    },
+    {
+      "title": "Reserva de contingencia",
+      "segments": [
+        {
+          "speaker": "A",
+          "text": "Para gestionar con disciplina los costos y los desvíos imprevistos, el presupuesto profesional no es una bolsa única de dinero, sino una estructura estratificada de reservas contables. La primera de ellas es la reserva de contingencia, apartada exclusivamente para hacer frente a los riesgos identificados durante la planificación, los llamados conocidos-desconocidos según la terminología de gestión de riesgos del estándar."
+        },
+        {
+          "speaker": "B",
+          "text": "Efectivamente. Mediante el análisis riguroso de riesgos identificamos amenazas probables de impacto evaluable, como las lluvias torrenciales de invierno que retrasan las obras de techado o la escasez temporal de acero médico especializado. Asignamos una estimación monetaria concreta, por ejemplo cincuenta mil dólares en nuestro hospital, calculada con base en la probabilidad e impacto de cada evento, para financiar oportunamente los planes de respuesta previamente diseñados ante esas contingencias anticipadas."
+        },
+        {
+          "speaker": "A",
+          "text": "Un rasgo fundamental de gobernanza es que la reserva de contingencia forma parte directa de la línea base de costo del proyecto. Y su titularidad está bajo el control y la autoridad ejecutiva del director del proyecto. Cuando las lluvias invernales paralizan los trabajos exteriores, el director no necesita convocar comités extraordinarios de patrocinadores; puede disponer inmediatamente de los fondos de contingencia para alquilar carpas térmicas y mitigar el retraso según el plan acordado."
+        },
+        {
+          "speaker": "B",
+          "text": "Esa autoridad directa otorga agilidad operativa y certidumbre presupuestaria. El director cuenta con recursos aprobados dentro de la línea base para responder con rapidez a los riesgos que ya analizó en su matriz. Sin embargo, esos fondos no pueden utilizarse para tapar ocurrencias o crisis extraordinarias ajenas a la planificación del proyecto, lo que nos lleva directamente a la siguiente reserva presupuestaria."
+        }
+      ]
+    },
+    {
+      "title": "Reserva de gestión",
+      "segments": [
+        {
+          "speaker": "A",
+          "text": "Aquí es donde entra la reserva de gestión, una partida destinada a contingencias de naturaleza completamente diferente. Mientras la contingencia cubre riesgos conocidos, la reserva de gestión se reserva para eventos totalmente imprevisibles que nadie pudo anticipar durante la planificación, los llamados desconocidos-desconocidos. Nos referimos a crisis extraordinarias como una catástrofe natural, una huelga portuaria nacional prolongada o una quiebra sorpresiva del fabricante principal de suministros clínicos."
+        },
+        {
+          "speaker": "B",
+          "text": "La diferencia jerárquica y contable es radical, Álvaro. La reserva de gestión no forma parte de la línea base de costo del proyecto; se sitúa fuera de ella, aunque sumada a la línea base conforma el presupuesto total autorizado del proyecto. Por tanto, el director del proyecto no tiene potestad para autorizar su gasto por cuenta propia. Para utilizar la reserva de gestión se requiere una solicitud formal de control de cambios aprobada expresamente por la alta dirección o el patrocinador institucional."
+        },
+        {
+          "speaker": "A",
+          "text": "Exacto. Cuando la alta dirección aprueba liberar parte de la reserva de gestión ante un imprevisto mayor, esos fondos se incorporan formalmente a la línea base de costo mediante una actualización presupuestaria autorizada. Esta rigurosa separación evita que el proyecto gaste fondos indiscriminadamente, delimitando con total claridad las responsabilidades fiduciarias del director frente a las de los patrocinadores ejecutivos y protegiendo el equilibrio financiero de la organización."
+        },
+        {
+          "speaker": "B",
+          "text": "Un diseño presupuestario impecable. Para afianzar todos los conceptos de este bloque, los dejamos con las siguientes preguntas de repaso: ¿cuáles son las tres variables interdependientes que delimitan el marco básico de cualquier proyecto y qué ocurre si una de ellas se modifica? Y por último, ¿cómo se diferencian conceptual, contable y jerárquicamente los fondos presupuestarios de contingencia frente a los guardados en la reserva de gestión?"
+        }
+      ]
+    }
+  ]
+}

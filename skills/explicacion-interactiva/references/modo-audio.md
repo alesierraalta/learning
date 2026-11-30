@@ -16,6 +16,7 @@
 ```json
 {
   "titulo": "Administración de proyectos",
+  "voces": { "A": "Alex", "B": "Dora" },
   "bloques": [
     {
       "id": "b1",
@@ -29,6 +30,7 @@
 }
 ```
 
+- `voces` es **opcional** y es el único sitio donde vive la pareja de voces que la persona eligió al crear la sesión: `{ "A": "Alex", "B": "Dora" }`, exactamente los hablantes `A` y `B`, cada uno un nombre no vacío y distintos entre sí. Escríbelo al crear la sesión, con los nombres que eligió; una sesión anterior a este campo sigue valiendo sin él. El mapa `voices` de cada cápsula sale de aquí.
 - Los ids y códigos siguen `^[a-z0-9][a-z0-9-]{0,39}$` y son únicos en toda la sesión. Los `conceptos` de cada pregunta son un subconjunto no vacío de los códigos del bloque, y cada concepto del bloque aparece en al menos una pregunta. La `consigna` es la instrucción breve para explicar el bloque en voz alta, no texto de estudio.
 - `desarrollo` es opcional: si está, lleva **una pregunta abierta por concepto** (1 a 4 por bloque), cada concepto del bloque nombrado por al menos una, ids con la misma regla y únicos. Un bloque sin `desarrollo` conserva la `consigna` y el campo único de explicación.
 - Si una sesión rompe una de estas reglas o los límites de bloques, conceptos, preguntas o preguntas de desarrollo, la página la rechaza con un mensaje que nombra la regla: corrige el archivo antes de continuar. Nunca escribas `respuestas.json`: es del puente.
@@ -51,7 +53,9 @@
 ## Cápsulas
 
 - Usa la skill `learnings-audio` en su perfil de cápsula: `audios/<sesion>/<bloque>.m4a` con `audios/<sesion>/<bloque>.srt` al lado. Escribe la spec en `tools/audio/specs/audio-<sesion>-<bloque>.json` con `"capsule": true`, el id del bloque en `part` y el id de la sesión en `topic`; `minutes` vale de 5 a 8 (6 por defecto).
-- La cápsula es un **diálogo entre dos voces**, nunca un narrador único: en la spec pon `"style": "charla"` y `voices` con las dos voces que eligió la persona, `{ "A": "Alex", "B": "Dora" }`. Las dos se alternan por turnos, un capítulo por concepto. La persona las eligió para el modo audio porque la conversación le mantiene la atención mientras entrena, y una sola voz la pierde.
+- La cápsula es un **diálogo entre dos voces**, nunca un narrador único: en la spec pon `"style": "charla"` y el mapa `voices`, que es **obligatorio** y es la pareja elegida: `{ "A": "Alex", "B": "Dora" }`. El mapa `voices` se copia de `voces` de `sesion.json`, que guarda lo que la persona eligió al crear la sesión: nunca de memoria ni del roster por defecto del estilo. Las dos se alternan por turnos, un capítulo por concepto. La persona las eligió para el modo audio porque la conversación le mantiene la atención mientras entrena, y una sola voz la pierde.
+- Los nombres del mapa son los del motor, no etiquetas libres: `Alex`, `Dora` y `Santa` son las voces españolas de Kokoro (`em_alex`, `ef_dora`, `em_santa`); `Alvaro` y `Elvira` las de edge-tts; y `Nico` y `Vera` son clones de Chatterbox, con id `chatterbox:hombre` y `chatterbox:mujer`. Una spec de cápsula **sin `voices` no valida**: el roster por defecto del estilo no vale por la elección de la persona, y un nombre que el motor no conoce falla al grabar en vez de sonar con otra voz.
+- La pareja puede ser también `Nico` y `Vera`: son las voces **clonadas** con Chatterbox, que suenan más naturales y corren en el mini PC, no en el VPS. Se nombran igual en el mapa (`{ "A": "Nico", "B": "Vera" }`). Su identidad no es un id instalado sino el clip de referencia en `~/.cache/learning-audio/voices/chatterbox/` (`hombre.wav` para Nico, `mujer.wav` para Vera), y por eso cada take guarda `chatterbox:hombre` o `chatterbox:mujer`: dos clones nunca comparten caché. Hoy esos clips son referencias sintéticas en español hasta que exista una grabación real. Una spec no mezcla motores: `Nico` con `Alex` o con `Alvaro` no se graba.
 - Cada cápsula dura de 5 a 8 minutos y lleva **un capítulo por concepto**, en el mismo orden de `sesion.json`. Cada afirmación, número y ejemplo sale de las fuentes de la sesión; una fuente delgada da una cápsula más corta, nunca relleno general. No escribas la transcripción en el chat ni en el vault como texto de lectura.
 
 ## Cómo escribir las preguntas de desarrollo

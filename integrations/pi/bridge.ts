@@ -237,7 +237,9 @@ interface AudioConcepto { codigo: string; nombre: string }
 interface AudioPregunta { id: string; enunciado: string; conceptos: string[] }
 interface AudioDesarrollo { id: string; enunciado: string; conceptos: string[] }
 interface AudioBloque { id: string; titulo: string; conceptos: AudioConcepto[]; preguntas: AudioPregunta[]; desarrollo?: AudioDesarrollo[]; consigna: string }
-interface AudioSesion { titulo: string; bloques: AudioBloque[] }
+interface AudioSesion { titulo: string; voces?: AudioVoces; bloques: AudioBloque[] }
+/** The two speakers the learner chose by ear; the engine owns which names exist. */
+interface AudioVoces { A: string; B: string }
 interface AudioAnswers {
   previas: Record<string, string>;
   explicaciones: Record<string, string>;
@@ -1374,11 +1376,28 @@ function audioText(value: unknown, rule: string): string {
   return value;
 }
 
+/**
+ * The learner's pair of voices, optional because a session written before the choice had a home in data
+ * carries none. Shape only: whether a name exists is the audio engine's rule, not the bridge's.
+ */
+function readVoces(raw: unknown): AudioVoces | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (!isRecord(raw)) throw new HttpError(400, "session voces must be an object with the two speakers A and B");
+  if (Object.keys(raw).length !== 2 || !Object.hasOwn(raw, "A") || !Object.hasOwn(raw, "B")) {
+    throw new HttpError(400, "session voces must name exactly the speakers A and B");
+  }
+  const A = audioText(raw.A, "session voces A must be a non-empty string");
+  const B = audioText(raw.B, "session voces B must be a non-empty string");
+  if (A === B) throw new HttpError(400, "session voces must be two different voices");
+  return { A, B };
+}
+
 function readAudioSession(dir: string): AudioSesion {
   const file = join(dir, "sesion.json");
   const doc = readRecord(file);
   if (!doc) throw new HttpError(404, `audio session has no sesion.json: ${file}`);
   const titulo = audioText(doc.titulo, "session titulo must be a non-empty string");
+  const voces = readVoces(doc.voces);
   if (!Array.isArray(doc.bloques) || doc.bloques.length < 1 || doc.bloques.length > 6) {
     throw new HttpError(400, "a session has 1 to 6 blocks (S7)");
   }
@@ -1426,7 +1445,7 @@ function readAudioSession(dir: string): AudioSesion {
       consigna: audioText(raw.consigna, `block ${id} consigna must be a non-empty string`),
     };
   });
-  return { titulo, bloques };
+  return { titulo, ...(voces ? { voces } : {}), bloques };
 }
 
 /** The open development questions of a block: one per concept is the point, never an option. */

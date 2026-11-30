@@ -6,11 +6,21 @@ import { readFileSync } from "node:fs";
 
 export const STYLES = ["debate", "entrevista", "charla", "formal"];
 
-// The vault only has three Spanish (Spain) voices; one podcast keeps one accent,
-// so a two-host style is Alvaro + Elvira and nothing else.
+// The names a spec may use, each with the id the engine actually speaks: the
+// table is the only place a name turns into a voice. Alvaro and Elvira are the
+// vault's Spanish (Spain) edge-tts voices; Alex, Dora and Santa are Kokoro's
+// Spanish ones, so a capsule names the voices the learner picked by ear. Nico
+// and Vera are Chatterbox clones: their id names the engine and the reference
+// clip, because a cloned voice is identified by that clip and not by a model
+// voice, and the take's `voice` is what keeps two clones out of one cache slot.
 export const VOICES = {
   Alvaro: "es-ES-AlvaroNeural",
   Elvira: "es-ES-ElviraNeural",
+  Alex: "em_alex",
+  Dora: "ef_dora",
+  Santa: "em_santa",
+  Nico: "chatterbox:hombre",
+  Vera: "chatterbox:mujer",
 };
 
 export const RATE = "-4%";
@@ -45,6 +55,18 @@ export function resolveVoices(spec) {
   );
 }
 
+// The id's shape names the engine that can speak it: edge-tts speaks its
+// xx-XX-XxxNeural voices, Kokoro its two-letter ef_/em_ names, Chatterbox its
+// `chatterbox:<clip>` clones. A value that is none of them is a label nobody
+// defined: no engine can record it, and a report would name an id that does not
+// exist.
+function engineOf(voice) {
+  if (/^[a-z]{2,3}-[A-Z]{2,3}-[A-Za-z]+Neural$/.test(voice)) return "edge-tts";
+  if (/^(?:ef|em)_[a-z]+$/.test(voice)) return "kokoro";
+  if (/^chatterbox:[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(voice)) return "chatterbox";
+  return null;
+}
+
 export function readSpec(path) {
   let spec;
   try {
@@ -63,6 +85,9 @@ export function validate(spec) {
   const problems = [];
   const profile = resolveProfile(spec);
   if (spec.capsule !== undefined && typeof spec.capsule !== "boolean") problems.push("capsule must be a boolean");
+  // A capsule is made for one learner out of their own blocks, in the voices
+  // they picked: a missing map would record the style's default roster instead.
+  if (spec.capsule === true && !spec.voices) problems.push("a capsule declares the learner's voices: add a voices map");
   for (const key of ["part", "title", "topic"]) {
     if (!spec[key]) problems.push(`missing "${key}"`);
   }
@@ -78,8 +103,27 @@ export function validate(spec) {
   }
   const voices = resolveVoices(spec);
   const speakers = Object.keys(voices).sort();
+  // One spec is recorded by one synthesizer, so its voices come from one engine:
+  // a mixed map is a spec no command can record.
+  const engines = new Set();
   for (const [speaker, entry] of Object.entries(voices)) {
-    if (!entry.voice) problems.push(`speaker ${speaker} names no voice`);
+    if (!entry.voice) {
+      problems.push(`speaker ${speaker} names no voice`);
+      continue;
+    }
+    const engine = engineOf(entry.voice);
+    if (!engine) {
+      problems.push(
+        `speaker ${speaker} names ${entry.voice}, which is neither a known voice (${Object.keys(VOICES).join(", ")}) nor an engine id`,
+      );
+      continue;
+    }
+    engines.add(engine);
+  }
+  if (engines.size > 1) {
+    problems.push(
+      `${speakers.join(" and ")} are recorded by different engines (${[...engines].sort().join(", ")}): one spec is one synthesizer`,
+    );
   }
   if (spec.style === "formal" && speakers.length !== 1) {
     problems.push("formal is one voice explaining: declare exactly one speaker");

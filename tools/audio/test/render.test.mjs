@@ -193,7 +193,10 @@ test("renders one m4a with chapters, a transcript and a report", () => {
   // The ceiling is measured on the encoded file, not inherited from the filter.
   assert.ok(report.level.peak <= -1.4, `true peak ${report.level.peak} dBFS`);
   assert.ok(Math.abs(report.level.lufs + 16) <= 0.7, `loudness ${report.level.lufs} LUFS`);
-  assert.deepEqual(report.voices, { A: "Alvaro", B: "Elvira" });
+  assert.deepEqual(report.voices, {
+    A: { name: "Alvaro", voice: "es-ES-AlvaroNeural" },
+    B: { name: "Elvira", voice: "es-ES-ElviraNeural" },
+  });
   assert.ok(Math.abs(report.duration - Number(streams.format.duration)) < 0.5);
   // 14 takes of 5 s plus the planned silence, and the encode keeps the plan.
   assert.ok(Math.abs(report.duration - 89.4) < 2, `rendered ${report.duration} s`);

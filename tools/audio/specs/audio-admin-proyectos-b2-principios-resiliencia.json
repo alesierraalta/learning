@@ -1,0 +1,72 @@
+{
+  "part": "b2-principios-resiliencia",
+  "title": "Principios de dirección y resiliencia",
+  "topic": "admin-proyectos",
+  "style": "charla",
+  "capsule": true,
+  "minutes": 6,
+  "voices": {
+    "A": "Nico",
+    "B": "Vera"
+  },
+  "chapters": [
+    {
+      "title": "Principio de administración",
+      "segments": [
+        {
+          "speaker": "A",
+          "text": "Bienvenidos a esta cápsula sobre principios fundamentales de dirección y comportamiento ético según la guía PMBOK 7. Dirigir un proyecto no consiste únicamente en vigilar cronogramas o controlar listas de tareas; exige asumir un compromiso ético firme con los recursos encomendados. El principio de administración, conocido en el estándar internacional como stewardship, define la integridad, la honradez y el deber de cuidado profesional de quien lidera cualquier iniciativa de trabajo."
+        },
+        {
+          "speaker": "B",
+          "text": "Así es, Álvaro. La administración responsable exige actuar con diligencia, honestidad y cuidado constante de los recursos financieros, humanos, materiales y ambientales asignados. Quien dirige un proyecto no es el propietario del dinero ni de las decisiones estratégicas, sino un custodio fiduciario. En el Hospital San Andrés, esto significa gestionar cada partida del presupuesto de un millón doscientos mil dólares con absoluta transparencia, priorizando siempre la seguridad de los pacientes y la salud pública por encima de cualquier conveniencia política u operativa inmediata."
+        },
+        {
+          "speaker": "A",
+          "text": "Y ese principio de administración se pone a prueba de verdad cuando surgen cambios imprevistos en el marco normativo. Supongamos que durante la modernización de los quirófanos, la autoridad sanitaria promulga una nueva norma técnica obligatoria que invalida los planos de ventilación de dos salas críticas. Un gestor negligente o desesperado podría verse tentado a ignorar la norma, ocultar el problema o presionar a los contratistas para seguir construyendo como si nada hubiera cambiado en la regulación legal."
+        },
+        {
+          "speaker": "B",
+          "text": "Eso constituiría una violación ética gravísima que pondría vidas humanas en peligro directo ante infecciones hospitalarias. La administración diligente exige una respuesta transparente e inmediata: ordenar la pausa técnica en los quirófanos afectados, acatar con rigor el nuevo marco legal e informar con veracidad a los patrocinadores sobre el impacto ineludible en costos y plazos. Asumir esa pérdida económica o ese dolor temporal preserva la integridad del hospital y la confianza indispensable de toda la comunidad."
+        },
+        {
+          "speaker": "A",
+          "text": "Totalmente de acuerdo, Elvira. El cumplimiento normativo no es una molestia burocrática negociable, sino el pilar de la ética profesional del director. Administrar con integridad implica reconocer que los recursos materiales son valiosos, pero que la salud pública, la vida de las personas y la legalidad jamás se sacrifican por mantener una fecha artificial en el cronograma. La diligencia legal y ética garantiza que el hospital preste atención médica en instalaciones plenamente seguras, confiables y autorizadas."
+        },
+        {
+          "speaker": "B",
+          "text": "Exacto. El liderazgo fiduciario genera la credibilidad indispensable para sostener el proyecto en los momentos más difíciles. Cuando el director demuestra rectitud moral, honestidad y transparencia absoluta ante los problemas complejos, el equipo de trabajo se siente respaldado y adquiere la confianza necesaria para enfrentar los desafíos operativos más duros sin caer en el desánimo, el cinismo o el abandono de sus responsabilidades profesionales."
+        }
+      ]
+    },
+    {
+      "title": "Adaptación y resiliencia",
+      "segments": [
+        {
+          "speaker": "A",
+          "text": "Examinemos ahora cómo responde operativamente el equipo ante estos golpes y obstáculos externos. En el estándar PMBOK 7 conviven dos capacidades complementarias que con frecuencia se confunden en la conversación diaria: la resiliencia y la adaptabilidad. Ambas son indispensables frente a la incertidumbre y la complejidad, pero abordan dimensiones claramente distintas del comportamiento del equipo de proyecto ante las crisis."
+        },
+        {
+          "speaker": "B",
+          "text": "Esa distinción es crucial para cualquier director, Álvaro. La resiliencia es la capacidad psicológica y operativa para absorber el impacto de un imprevisto, mantener la calma colectiva, sostener la moral del grupo y recuperarse del obstáculo sin desmoronarse. Cuando la autoridad sanitaria frena las obras de los dos quirófanos, la resiliencia evita que el equipo caiga en el pánico destructivo, el desánimo o la búsqueda estéril de culpables, permitiendo asimilar el golpe con madurez, serenidad y cohesión interna."
+        },
+        {
+          "speaker": "A",
+          "text": "Sin embargo, limitarse a ser resiliente no soluciona el problema técnico de la obra física. Si el equipo solo aguanta el golpe con serenidad pero continúa ejecutando los planos viejos e invalidados, los quirófanos nunca se van a certificar ni a terminar operativamente. Ahí es donde entra la adaptabilidad: la capacidad técnica y metodológica para modificar los planes de ingeniería, rediseñar los ductos de ventilación, reorganizar las tareas críticas y ajustar los procesos a la nueva normativa sanitaria."
+        },
+        {
+          "speaker": "B",
+          "text": "Esa sinergia es perfecta: la resiliencia sostiene el ánimo, la confianza y la templanza del equipo ante el revés imprevisto, mientras que la adaptabilidad reconfigura el camino operativo mediante soluciones técnicas eficaces e innovadoras. Un equipo resiliente aprende de la dificultad sin quebrarse bajo presión; un equipo adaptable toma ese aprendizaje de forma activa y lo traduce de inmediato en planos aprobados y métodos de trabajo ajustados a la nueva realidad de la obra."
+        },
+        {
+          "speaker": "A",
+          "text": "Sin adaptabilidad, la resiliencia degenera en mera resignación pasiva frente a los problemas; y sin resiliencia, la adaptabilidad fracasa al primer contratiempo por falta de fortaleza anímica y desgaste emocional. En el Hospital San Andrés, combinar ambas capacidades permitió absorber la pausa técnica con entereza, rediseñar las instalaciones mecánicas con rapidez y entregar salas de cirugía modernas, funcionales y en estricto cumplimiento con la ley sanitaria vigente."
+        },
+        {
+          "speaker": "B",
+          "text": "Para cerrar este bloque de principios y personas, los invitamos a considerar estas dos preguntas esenciales de evaluación: ¿de qué manera debe responder quien dirige un proyecto cuando una nueva norma legal afecta lo planificado, manteniendo la integridad profesional y el cuidado de los recursos? Y en segundo lugar, ¿qué capacidades diferenciadas permiten a un equipo de trabajo absorber impactos imprevistos, aprender del obstáculo y retomar el rumbo sin desmoronarse?"
+        }
+      ]
+    }
+  ]
+}

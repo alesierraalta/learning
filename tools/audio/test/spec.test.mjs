@@ -188,3 +188,45 @@ test("the word floor is reported even beside another problem", () => {
   assert.ok(problems.some((problem) => /repeats speaker "A"/.test(problem)), problems.join("; "));
   assert.ok(problems.some((problem) => /only 18 words/.test(problem)), problems.join("; "));
 });
+
+test("a capsule declares the learner's voices instead of taking the default roster", () => {
+  const spec = capsule();
+  delete spec.voices;
+  some(spec, "a capsule declares the learner's voices");
+});
+
+test("the voices a learner picks resolve to the ids their engine speaks", () => {
+  assert.deepEqual(resolveVoices({ style: "charla", voices: { A: "Alex", B: "Dora" } }), {
+    A: { name: "Alex", voice: "em_alex" },
+    B: { name: "Dora", voice: "ef_dora" },
+  });
+});
+
+// A cloned voice is identified by its reference clip, so its id names the engine
+// and the clip: the take's `voice` is what keeps two clones from sharing a cache.
+test("the cloned voices resolve to engine-qualified ids", () => {
+  assert.deepEqual(resolveVoices({ style: "charla", voices: { A: "Nico", B: "Vera" } }), {
+    A: { name: "Nico", voice: "chatterbox:hombre" },
+    B: { name: "Vera", voice: "chatterbox:mujer" },
+  });
+});
+
+// The gate runs before any recording, and one spec is recorded by one
+// synthesizer: neither promise was driven until the voices table grew.
+const twoVoiceCapsule = (voices) => conversation({ capsule: true, minutes: 6, style: "charla", voices });
+
+test("a voice no engine knows is refused before a single word is recorded", () => {
+  assert.deepEqual(validate(twoVoiceCapsule({ A: "Alex", B: "Dora" })), []);
+  some(twoVoiceCapsule({ A: "Alejandro", B: "Dora" }), "speaker A names Alejandro, which is neither a known voice");
+  some(twoVoiceCapsule({ A: "michelle", B: "Dora" }), "speaker A names michelle, which is neither a known voice");
+  // A well-shaped id is the engine's business: kokoro.py refuses an id it does
+  // not have, with the accepted list, when it records. The table stays here.
+  assert.deepEqual(validate(twoVoiceCapsule({ A: "em_yo", B: "ef_dora" })), []);
+});
+
+test("one spec is one synthesizer: its voices cannot come from two engines", () => {
+  some(twoVoiceCapsule({ A: "Alex", B: "Alvaro" }), "recorded by different engines");
+  some(twoVoiceCapsule({ A: "Nico", B: "Alex" }), "recorded by different engines");
+  // The clones are one engine, so a capsule in Nico and Vera records in one pass.
+  assert.deepEqual(validate(twoVoiceCapsule({ A: "Nico", B: "Vera" })), []);
+});
