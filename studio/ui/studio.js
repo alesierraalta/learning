@@ -3466,7 +3466,7 @@
   const stateLine = h("span", { class: "state" }, "Conectando…");
   const pillWhat = h("span", { class: "what" }, "Conversación");
   const pillBadge = h("span", { class: "badge", hidden: true });
-  const pill = h("button", { class: "tutor-pill", type: "button", "aria-controls": "drawer", "aria-expanded": "false", "aria-pressed": "false", onclick: () => (document.body.classList.contains("drawer-open") ? closeDrawer() : openDrawer()) }, h("span", { class: "dot" }), pillWhat, pillBadge);
+  const pill = h("button", { class: "tutor-pill", type: "button", "aria-controls": "drawer", "aria-expanded": "false", "aria-pressed": "false", onclick: () => openDrawer() }, h("span", { class: "dot" }), pillWhat, pillBadge);
   const menu = h(
     "div",
     { class: "menu", role: "menu", id: "tutor-mas-opciones" },
@@ -4081,7 +4081,7 @@
   }
   const tasksBadge = h("span", { class: "badge", hidden: true });
   const tasksWhat = h("span", { class: "what" }, "Tareas");
-  const tasksPill = h("button", { class: "tasks-pill", type: "button", "aria-controls": "tasks-panel", "aria-expanded": "false", "aria-pressed": "false", onclick: () => (document.body.classList.contains("tasks-open") ? closeTasks() : openTasks()) },
+  const tasksPill = h("button", { class: "tasks-pill", type: "button", "aria-controls": "tasks-panel", "aria-expanded": "false", "aria-pressed": "false", onclick: () => openTasks() },
     h("span", { class: "dot" }), tasksWhat, tasksBadge);
   // Las dos cuerpo de la hoja tienen su interruptor en un solo control de la familia de
   // elección: el cuerpo abierto es el segmento en tinta.
