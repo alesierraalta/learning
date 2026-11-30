@@ -236,3 +236,37 @@ test("a reader result waits for its topic's task, not for the main chat", { skip
   await next.click();
   await page.waitForFunction(() => location.hash === "#/leer/redes/quiz", null, { timeout: 5000 });
 });
+
+// Dirección 01 «un solo cromo»: the conversation and the tasks are the same sheet, and the
+// switch in the bar owns which body shows. What used to be two panels that closed each other
+// is now one container with one width and one scrim, and the body that is not showing is a
+// mode of the same sheet — never a second panel that traded places with it.
+test("the conversation and the tasks are one sheet, switched by the one control", { skip: browser ? false : "playwright not installed" }, async (t) => {
+  const { page } = await pageAt(t);
+  // One sheet holds both bodies, and the two of them have the same parent: one width, one
+  // splitter, one head anatomy. One scrim belongs to it, and the second one is gone.
+  assert.equal(await page.locator("#panel > .drawer").count(), 1, "the conversation is a body of the sheet");
+  assert.equal(await page.locator("#panel > .tasks-panel").count(), 1, "the tasks are the other body of the same sheet");
+  assert.equal(await page.locator(".scrim").count(), 1, "one sheet, one scrim");
+  assert.equal(await page.locator(".tasks-scrim").count(), 0, "the scrim that stopped being used is gone");
+
+  await page.locator(".tasks-pill").click();
+  assert.equal(await page.evaluate(() => document.body.classList.contains("tasks-open")), true, "the switch opens the tasks body");
+  assert.equal(await page.evaluate(() => document.body.classList.contains("drawer-open")), false, "one body at a time, so the other cannot be open beside it");
+  assert.equal(await page.locator(".tasks-panel").isVisible(), true);
+  assert.equal(await page.locator(".drawer").isVisible(), false, "the conversation is a mode of the sheet, not a second panel");
+
+  // The switch changes the body of a sheet that stays open: nothing closes and then opens.
+  await page.locator(".tutor-pill").click();
+  assert.equal(await page.locator("#panel").isVisible(), true, "the sheet stays open across the switch");
+  assert.equal(await page.locator(".tasks-panel").isVisible(), false);
+  assert.equal(await page.locator(".drawer").isVisible(), true);
+
+  // One key closes the same sheet, whichever body was showing, and hands focus to the switch.
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => document.body.classList.contains("drawer-open") || document.body.classList.contains("tasks-open")), false, "Escape closes the sheet");
+  // La hoja mantiene visibility durante 280 ms de transición: se espera a que se oculte
+  // en lugar de leer isVisible() en el mismo tick, que era una carrera.
+  await page.locator("#panel").waitFor({ state: "hidden", timeout: 3000 });
+  assert.equal(await page.locator("#panel").isVisible(), false, "Escape hides the sheet once its transition ends");
+});

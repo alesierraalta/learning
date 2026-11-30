@@ -137,7 +137,19 @@ test("home library uses editorial cards and retains tutorial and quick note acti
   await card.waitFor();
   assert.equal(await card.evaluate((el) => getComputedStyle(el).borderRadius), "0px");
   assert.equal(await page.locator(".home-page .topic-card").first().getByRole("button", { name: "Panorama del tema" }).count(), 1, "panorama action remains inside its library card");
-  assert.equal(await page.locator(".home-page .hero .continue").evaluate((el) => getComputedStyle(el).borderStyle), "solid");
+  // T5 / dirección 02: the library row and the continuation are ruled blocks on the paper,
+  // not boxes. Both keep one solid filete under them and give up the frame, the fill and the
+  // radius that used to make them cards; the pin is the edge plus the box they no longer have.
+  const row = await page.locator(".home-page .topic-card").first().evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { under: style.borderBottomStyle, top: style.borderTopStyle, side: style.borderLeftStyle, background: style.backgroundColor, radius: style.borderRadius };
+  });
+  assert.deepEqual(row, { under: "solid", top: "none", side: "none", background: "rgba(0, 0, 0, 0)", radius: "0px" }, "a library topic is a ruled row, not a card");
+  const continuation = await page.locator(".home-page .hero .continue").evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { under: style.borderBottomStyle, top: style.borderTopStyle, side: style.borderLeftStyle, radius: style.borderRadius };
+  });
+  assert.deepEqual(continuation, { under: "solid", top: "none", side: "none", radius: "0px" }, "the continuation is a ruled block, not a box");
   await page.getByRole("button", { name: "Ver el tutorial" }).click();
   assert.equal(await page.locator(".deck").count(), 1);
   await page.keyboard.press("Escape");
@@ -472,7 +484,9 @@ test("exam topics expose their format and use the exam tag in both topic views",
   await page.goto(`${studio.url}#/`, { waitUntil: "networkidle" });
 
   const card = page.locator(".topic-card").filter({ hasText: "Redes" });
-  const tag = card.locator(".tag");
+  // La fila del tema lleva ahora dos etiquetas: la de formato (sin data-state) y la de
+  // estado. El formato se busca por lo que lo distingue, no por ser la única.
+  const tag = card.locator(".tag:not([data-state])");
   await tag.waitFor();
   assert.equal(await tag.textContent(), "Universitario", "a topic without exam state keeps its old tag");
   const stateDir = join(root, "redes", ".learning");
@@ -488,7 +502,7 @@ test("exam topics expose their format and use the exam tag in both topic views",
   assert.equal(await tag.getAttribute("title"), "Formato de examen: práctico");
 
   await page.goto(`${studio.url}#/tema/redes`, { waitUntil: "networkidle" });
-  const topicTag = page.locator(".topic-head .tag");
+  const topicTag = page.locator(".topic-head .tag:not([data-state])");
   await topicTag.waitFor();
   assert.equal(await topicTag.textContent(), "Examen");
   assert.equal(await topicTag.getAttribute("aria-label"), "Examen práctico");
@@ -506,7 +520,7 @@ test("malformed exam state keeps a topic visible without an exam tag", { skip: b
 
   const stateDir = join(root, "redes", ".learning");
   mkdirSync(stateDir, { recursive: true });
-  const tag = page.locator(".topic-card").filter({ hasText: "Redes" }).locator(".tag");
+  const tag = page.locator(".topic-card").filter({ hasText: "Redes" }).locator(".tag:not([data-state])");
   for (const malformed of ["{not JSON", JSON.stringify({ exam: { format: "screen" } })]) {
     writeFileSync(join(stateDir, "state.json"), malformed);
     const library = await fetch(`${studio.url}api/library`).then((response) => response.json());
@@ -1611,19 +1625,21 @@ const coarsePage = async (t, browserRef, url, route, setup) => {
   return page;
 };
 
-test("preferences selects are control-height on a coarse pointer", { skip: browser ? false : "playwright not installed" }, async (t) => {
+test("preferences choices are control-height on a coarse pointer", { skip: browser ? false : "playwright not installed" }, async (t) => {
   const { root, engine } = makeRoot();
   const studio = await startStudio({ root, piCommand: [process.execPath, join(import.meta.dirname, "testdata", "fake-pi.mjs")], enginePath: engine });
   open.push(studio);
   const page = await coarsePage(t, browser, studio.url, "#/preferencias");
+  await page.locator(".preferences-form").waitFor();
   const seen = await page.evaluate(() => ({
-    selects: [...document.querySelectorAll(".preferences-form select")].map((el) => { const r = el.getBoundingClientRect(); return { name: el.name, w: Math.round(r.width), h: Math.round(r.height) }; }),
+    // The three tutor choices, by name, whatever control each one is drawn with.
+    choices: [...document.querySelectorAll(".preferences-form [data-choice]")].map((el) => { const r = el.getBoundingClientRect(); return { name: el.dataset.choice, w: Math.round(r.width), h: Math.round(r.height) }; }),
     overflow: document.documentElement.scrollWidth - innerWidth,
   }));
   console.log(`coarse preferences: ${JSON.stringify(seen)}`);
-  // The three tutor choices, by name: the effort selector is one of them, not an extra.
-  assert.deepEqual(seen.selects.map((sel) => sel.name).sort(), ["agente", "modelo", "pensamiento"]);
-  for (const s of seen.selects) assert.ok(s.h >= 44, `${s.name} select is ${s.h}px tall`);
+  // The effort choice is one of them, not an extra.
+  assert.deepEqual(seen.choices.map((choice) => choice.name).sort(), ["agente", "modelo", "pensamiento"]);
+  for (const choice of seen.choices) assert.ok(choice.h >= 44, `${choice.name} is ${choice.h}px tall`);
   assert.ok(seen.overflow <= 0, `the form overflows by ${seen.overflow}px`);
 });
 
@@ -3217,7 +3233,7 @@ test("the tutor panel widens from its left edge and leaves the page a readable c
   const splitter = page.locator(".drawer-splitter");
   assert.equal(await splitter.getAttribute("role"), "separator");
   assert.equal(await splitter.getAttribute("aria-orientation"), "vertical");
-  assert.equal(await splitter.getAttribute("aria-label"), "Ancho del tutor");
+  assert.equal(await splitter.getAttribute("aria-label"), "Ancho del panel");
   assert.equal(await splitter.getAttribute("aria-valuemin"), "360");
   assert.equal(await splitter.getAttribute("aria-valuemax"), "1020", "beside the page the panel stops at 1100px or leaves it 420px");
   assert.equal(await splitter.getAttribute("aria-valuenow"), "520");
@@ -3447,9 +3463,11 @@ test("the 37 tutor controls keep one home each and Enviar/Detener follow the tur
   await page.locator("#tutor-conversaciones > summary").click();
   await page.locator(".next-cta.interrupted").waitFor();
 
+  // El inventario de controles pertenece a la hoja, no a la conversación: desde «un solo
+  // cromo» el splitter es el borde del panel y la conversación es solo uno de sus cuerpos.
   const homes = new Map();
   const snapshot = async () => {
-    const rows = await page.evaluate(() => [...document.querySelectorAll(".drawer [data-control], .drawer [data-controls]")].flatMap((node) => {
+    const rows = await page.evaluate(() => [...document.querySelectorAll(".panel [data-control], .panel [data-controls]")].flatMap((node) => {
       const group = Number(node.dataset.group);
       const ids = node.dataset.control ? [node.dataset.control] : node.dataset.controls.trim().split(/\s+/);
       return ids.map((id) => ({ id, group }));

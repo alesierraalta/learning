@@ -480,6 +480,12 @@
     final: "cierre",
   };
   const TONE = { you: "var(--amber)", tutor: "var(--blue)", alert: "var(--red)", done: "var(--green)", test: "var(--muted)" };
+  /**
+   * The same five tones, in the names of the one state family the stylesheet draws
+   * (`studio.css`, «una sola familia de estado»): the row says its state with a tag
+   * and the tags take their colours from the tokens, never from the view.
+   */
+  const TONE_STATE = { you: "turn", tutor: "live", alert: "error", done: "done", test: "queued" };
   /** The same words the topic view and the reader show when a regeneration was rolled back (#393). */
   const ROLLBACK_NOTICE = "La última regeneración no se completó: se mantiene la versión anterior";
   const partIndex = (topic, id) => topic.parts.findIndex((p) => p.id === id);
@@ -678,12 +684,6 @@
   }
 
   let enteredPart = "";
-  /**
-   * The reader is the one surface with a frame to keep: only there are Tareas and
-   * the conversation columns beside the part instead of sheets over it. Everywhere
-   * else there is no frame column to hand them, so a panel still lies over the page.
-   */
-  const readerColumns = () => document.body.classList.contains("reader-columns") && innerWidth >= 960;
   function render() {
     // The route changes now, not when an unfinished view decides to paint: the
     // courses' slow views check this generation instead of drawing over a topic.
@@ -691,8 +691,13 @@
     const [, view, a, b] = location.hash.split("/").map(decodeURIComponent);
     const columns = view === "leer" && Boolean(a);
     document.body.classList.toggle("reader-columns", columns);
-    // Leaving the reader gives the two panels the same edge again: only one stays.
-    if (!columns && document.body.classList.contains("drawer-open") && document.body.classList.contains("tasks-open")) closeTasks();
+    // The reader is the one surface with a frame column to hand the sheet (see the
+    // reader-columns block); everywhere else the same sheet lies over the page.
+    // The sheet is one, so leaving the reader closes nothing: the switch owns which body it
+    // shows, and an open sheet comes back as the column or the sheet the new route gives it.
+    // The switch rides the bar in front of the learner: the reader's own bar takes it when
+    // that bar has room for it (see readerView); on every other route it comes back here.
+    if (!topActions.contains(panelSwitch)) topActions.prepend(panelSwitch);
     if (view !== "leer" || enteredPart !== `${a}/${b}`) enteredPart = "";
     closeContextMenu();
     setPrimary(null);
@@ -714,7 +719,7 @@
 
   async function preferencesView() {
     setCrumbs([{ text: "Inicio", href: "#/" }, { text: "Configuración" }, { text: "Preferencias" }]);
-    const status = h("p", { role: "status", class: "muted" }, "Cargando…");
+    const status = h("p", { role: "status", class: "preferences-status" }, "Cargando…");
     const page = h("div", { class: "page preferences-page" },
       h("a", { class: "preferences-back", href: "#/" }, "← Volver al inicio"),
       h("header", { class: "preferences-head" }, h("p", { class: "preferences-eyebrow" }, "Tu forma de aprender"), h("h1", {}, "Preferencias"), h("p", { class: "preferences-lead" }, "Elige cómo prefieres que te expliquen."), h("a", { class: "btn small ghost", href: "#/sugerencias" }, "Ver tu feedback")), status);
@@ -722,121 +727,255 @@
     try {
       // The file is what the learner chose; the candidates are what their own
       // answers suggest. The second is offered, never applied on its own.
-      const [data, found, tutor] = await Promise.all([
+      const [data, found, tutor, entorno] = await Promise.all([
         request("api/preferences"),
         request("api/preferences/candidatos").then((r) => r.candidatos ?? []).catch(() => []),
         request("api/tutor"),
+        // Presence and the variable's name, never the key: the page already read this
+        // registry for the API hint, so the providers' block needs no new route.
+        request("api/proveedores").then((r) => r.proveedores ?? []).catch(() => null),
       ]);
       if (!page.isConnected) return;
-      status.textContent = "";
       const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
       const evidence = (e) => `${count(e.respuestas, "respuesta", "respuestas")}, ${count(e.aciertos, "acierto", "aciertos")}`;
-      // Both buttons change the file and then the page follows it.
+      const mistral = entorno?.find((entry) => entry.id === "mistral") ?? null;
+
+      // ---------- one error: a rule, a sentence and the way out, beside the block that failed ----------
+      let errorLine = null;
+      const clearError = () => {
+        errorLine?.parentElement?.classList.remove("has-error");
+        errorLine?.remove();
+        errorLine = null;
+      };
+      const showError = (block, message, retry) => {
+        clearError();
+        errorLine = h("p", { class: "preference-error", role: "alert" },
+          h("span", {}, message),
+          h("button", { class: "btn small ghost", type: "button", onclick: retry }, "Reintentar"));
+        block.classList.add("has-error");
+        block.append(errorLine);
+      };
+
+      // ---------- one closed-choice control for every «pick one» ----------
+      // Radios inside the same `.preference-levels` the aspects already use: the tutor's
+      // agent and thinking level share the family, and the arrow keys come with it.
+      const choices = (name, label, onchange) => {
+        const levels = h("div", { class: "preference-levels", role: "group", "aria-label": label, "data-choice": name });
+        const render = (items) => levels.replaceChildren(...items.map((item) => h("label", {},
+          h("input", { type: "radio", name, value: item.value, checked: item.checked, disabled: item.disabled, onchange: () => { onchange?.(); refreshStatus(); } }),
+          item.label)));
+        // The checked radio is the value the page posts; a control that cannot apply is never checked.
+        const value = () => levels.querySelector("input:checked")?.value ?? "";
+        return { levels, render, value };
+      };
+      let base = null;
+      let saving = false;
+      let justSaved = false;
+
+      const agent = choices("agente", "Quién responde", () => { modelSelect.value = ""; void fillModels(); });
+
+      // ---------- the long list is the one picker: a row that shows the value and opens a menu ----------
+      const MODEL_HINT = "Se listan los modelos del proveedor elegido; ninguno se guarda en el navegador.";
+      const modelSelect = h("select", { name: "modelo", "aria-label": "Modelo" });
+      const modelHint = h("p", { class: "preference-hint" }, MODEL_HINT);
+      const picker = h("span", { class: "picker", "data-choice": "modelo" }, modelSelect);
+      const thinking = choices("pensamiento", "Pensamiento", () => clearError());
+      const thinkingHint = h("p", { class: "preference-hint" }, "El nivel que aplica el proveedor elegido.");
+
+      const showModels = (ids, chosen, { settled = false, unreadable = false } = {}) => {
+        modelSelect.replaceChildren(...[["", "Predeterminado del proveedor"], ...(chosen && !ids.includes(chosen) ? [[chosen, chosen]] : []), ...ids.map((id) => [id, id])]
+          .map(([value, text]) => h("option", { value, selected: value === chosen }, text)));
+        // Nothing to pick is the only reason to disable it; a saved model the catalogue no
+        // longer lists stays choosable, so saving the page never silently drops it.
+        const nothing = settled && ids.length === 0 && !chosen;
+        modelSelect.disabled = nothing;
+        modelHint.textContent = unreadable
+          ? (chosen ? "No se pudo leer la lista de modelos: se conserva el que estaba guardado." : "No se pudo leer la lista de modelos: elige el predeterminado del proveedor.")
+          : nothing
+            ? (agent.value() === "api" && mistral && !mistral.presente ? mistral.aviso : "El proveedor no listó ningún modelo todavía.")
+            : MODEL_HINT;
+        modelHint.classList.toggle("warn", unreadable || nothing);
+      };
+      const LEVEL_LABEL = { off: "Apagado", none: "Apagado", minimal: "Mínimo", low: "Bajo", medium: "Medio", high: "Alto", xhigh: "Muy alto", max: "Máximo" };
+      const levelLabel = (level) => LEVEL_LABEL[level] ?? level;
+      // A level the chosen model does not name cannot be applied: it stays visible, disabled
+      // and explains itself, instead of being dropped in silence or posted into a 400.
+      const showLevels = (levels, chosen) => {
+        const known = Array.isArray(levels);
+        const unusable = known && Boolean(chosen) && !levels.includes(chosen);
+        const items = [{ value: "", label: "El del proveedor", checked: known ? !chosen || unusable : !chosen }];
+        for (const level of known ? levels : []) items.push({ value: level, label: levelLabel(level), checked: level === chosen });
+        if (!known && chosen) items.push({ value: chosen, label: levelLabel(chosen), checked: true });
+        if (unusable) items.push({ value: chosen, label: `${levelLabel(chosen)} · no lo acepta`, checked: false, disabled: true });
+        thinking.render(items);
+        const none = known && levels.length === 0;
+        thinkingHint.textContent = unusable
+          ? `«${levelLabel(chosen)}» no lo acepta este modelo: el nivel vuelve al del proveedor.`
+          : levels === null ? "No se pudieron leer los niveles del modelo: lo decide el proveedor."
+            : !known ? "Se están leyendo los niveles del modelo."
+              : none ? "Este modelo no declara niveles: lo decide el proveedor."
+                : "El nivel que aplica el proveedor elegido.";
+        thinkingHint.classList.toggle("warn", unusable || none);
+      };
+      let modelsFor = 0;
+      async function fillModels() {
+        const ask = ++modelsFor;
+        const chosen = modelSelect.value || (agent.value() === tutor.agente ? tutor.modelo : "");
+        showModels([], chosen);
+        const answer = await request(`api/tutor/modelos?agente=${agent.value()}&modelo=${encodeURIComponent(chosen)}`).catch(() => null);
+        // A slower answer for a provider the learner already left is dropped.
+        if (ask !== modelsFor) return;
+        showModels(answer?.modelos ?? [], modelSelect.value || chosen, { settled: true, unreadable: !answer });
+        showLevels(answer && Array.isArray(answer.pensamientos) ? answer.pensamientos : null, agent.value() === tutor.agente ? thinking.value() : "");
+        refreshStatus();
+      }
+      // The effort follows the model, so asking for a new one asks for its own levels.
+      modelSelect.addEventListener("change", () => { refreshStatus(); void fillModels(); });
+
+      const current = () => ({ agente: agent.value(), modelo: modelSelect.value, pensamiento: thinking.value(), niveles: data.aspectos.map((a) => a.nivel) });
+      const pending = () => {
+        if (!base) return 0;
+        const now = current();
+        let changes = ["agente", "modelo", "pensamiento"].filter((key) => now[key] !== base[key]).length;
+        now.niveles.forEach((nivel, index) => { if (nivel !== base.niveles[index]) changes += 1; });
+        return changes;
+      };
+      // The state of the save is said here and nowhere else.
+      const refreshStatus = () => {
+        if (saving) { status.dataset.state = "saving"; status.textContent = "Guardando…"; return; }
+        if (errorLine) { status.dataset.state = "dirty"; status.textContent = "Sin guardar"; return; }
+        const changes = pending();
+        if (changes > 0) { status.dataset.state = "dirty"; status.textContent = `${changes} ${changes === 1 ? "cambio" : "cambios"} sin guardar`; return; }
+        status.dataset.state = justSaved ? "saved" : "idle";
+        status.textContent = justSaved ? "Preferencias guardadas" : "Sin cambios";
+      };
+
+      // ---------- tutor above the aspects: the same rows, the same spacing scale ----------
+      const setting = (label, hint, control) => h("div", { class: "preference-row preference-setting" },
+        h("div", { class: "preference-description" }, h("p", { class: "preference-setting-label" }, label), hint),
+        h("div", { class: "preference-setting-control" }, control));
+      agent.render([
+        { value: "pi", label: "Pi", checked: tutor.agente === "pi" },
+        { value: "agy", label: "Antigravity", checked: tutor.agente === "agy" },
+        { value: "api", label: "Mistral (API)", checked: tutor.agente === "api" },
+      ]);
+      const tutorSection = h("section", { class: "preferences-group tutor-choice", "aria-labelledby": "preferences-tutor" },
+        h("div", { class: "preferences-group-head" },
+          h("h2", { id: "preferences-tutor" }, "Tutor"),
+          h("p", { class: "preferences-note" }, "El que responde dentro del estudio")),
+        setting("Quién responde", h("p", { class: "preference-hint" }, "El mismo motor comprueba tu trabajo con cualquiera de los tres."), agent.levels),
+        setting("Modelo", modelHint, picker),
+        setting("Pensamiento", thinkingHint, thinking.levels));
+
+      // ---------- the aspects: rows with a rule, and one plane for what is discovered ----------
+      const aspectsSection = h("section", { class: "preferences-group preferences-aspects", "aria-labelledby": "preferences-aspects" },
+        h("div", { class: "preferences-group-head" },
+          h("h2", { id: "preferences-aspects" }, "Aspectos del aprendizaje"),
+          h("p", { class: "preferences-note num" }, `${count(data.aspectos.length, "aspecto", "aspectos")} en total`)));
+      // Both buttons change the file and then the page follows it. A failure is said once,
+      // beside the aspects, and the same click is the way out.
       const change = async (button, run, failure) => {
         button.disabled = true;
+        clearError();
         try { await run(); render(); }
-        catch (error) { button.disabled = false; status.textContent = `${failure}: ${error.message}`; }
+        catch (error) {
+          button.disabled = false;
+          showError(aspectsSection, `${failure}: ${error.message}`, () => change(button, run, failure));
+        }
       };
       if (found.length) {
         const one = found.length === 1;
         const add = h("button", { class: "btn small", type: "button", onclick: () => change(add, () => post("api/preferences/descubrir", {}), "No se pudo añadir") }, one ? "Añadirlo" : "Añadirlos");
-        page.append(h("aside", { class: "preference-found", "aria-label": "Lo que sugiere tu uso" },
+        aspectsSection.append(h("aside", { class: "preference-found", "aria-label": "Lo que sugiere tu uso" },
           h("p", {}, one ? "Tu uso sugiere un refuerzo nuevo" : `Tu uso sugiere ${found.length} refuerzos nuevos`),
           h("p", { class: "muted" }, found.map((c) => c.titulo).join(" · ")),
           add));
-      }
+      } else aspectsSection.append(h("p", { class: "empty preferences-empty" }, "Tu uso todavía no sugiere ningún aspecto nuevo: no hay nada que descubrir."));
       const field = (aspect) => {
         const discovered = aspect.origen === "telemetria";
         const quit = discovered ? h("button", { class: "btn small ghost", type: "button", onclick: () => change(quit, () => post("api/preferences/olvidar", { id: aspect.id }), "No se pudo quitar") }, "Quitar") : null;
-        return h("fieldset", { class: "preference" },
+        return h("fieldset", { class: "preference", "data-origin": discovered ? "telemetria" : "shipped" },
           h("legend", {}, aspect.titulo, discovered ? h("span", { class: "preference-badge" }, "descubierto por tu uso") : null),
           h("div", { class: "preference-row" },
             h("div", { class: "preference-description" },
               h("p", { class: "muted" }, aspect.descripcion),
-              discovered ? h("p", { class: "preference-evidence" }, evidence(aspect.evidencia)) : null,
-              quit ? h("div", { class: "preference-actions" }, quit) : null),
+              discovered ? h("p", { class: "preference-evidence" }, evidence(aspect.evidencia)) : null),
             h("div", { class: "preference-levels" }, ["menos", "medio", "más"].map((level) => h("label", {},
-              h("input", { type: "radio", name: aspect.id, value: level, checked: aspect.nivel === level, onchange: () => { aspect.nivel = level; status.textContent = ""; } }), level)))),
-        );
+              h("input", { type: "radio", name: aspect.id, value: level, checked: aspect.nivel === level, onchange: () => { aspect.nivel = level; clearError(); refreshStatus(); } }), level)))),
+          quit ? h("div", { class: "preference-actions" }, quit) : null);
       };
-      // Who tutors is a choice of its own: it restarts the tutor, so it is not part of the preferences file.
-      const agente = h("select", { name: "agente" },
-        h("option", { value: "pi", selected: tutor.agente === "pi" }, "Pi"),
-        h("option", { value: "agy", selected: tutor.agente === "agy" }, "Antigravity"),
-        h("option", { value: "api", selected: tutor.agente === "api" }, "Mistral (API)"));
-      // An API key lives in the environment, so the page says only whether it is there and what to export.
-      const clave = h("p", { class: "muted provider-key" });
-      // The models belong to the chosen runtime, so the list follows the provider.
-      const modelo = h("select", { name: "modelo" });
-      // The levels belong to the model, not to the provider: a model that names none offers none.
-      const pensamiento = h("select", { name: "pensamiento" });
-      const modelRow = h("div", { class: "preference-row" },
-        h("div", { class: "preference-description" },
-          h("p", { class: "muted" }, "Con qué modelo responde. El predeterminado es el del proveedor.")),
-        h("div", { class: "preference-levels" }, modelo));
-      // The saved model stays listed (and selected) while the catalogue loads or when it is
-      // missing from it, so saving the page never silently drops it.
-      const showModels = (ids, chosen) => modelo.replaceChildren(
-        h("option", { value: "" }, "Predeterminado del proveedor"),
-        ...(chosen && !ids.includes(chosen) ? [chosen] : []).concat(ids)
-          .map((id) => h("option", { value: id, selected: id === chosen }, id)));
-      const showLevels = (levels, chosen) => pensamiento.replaceChildren(
-        h("option", { value: "" }, "El del proveedor"),
-        ...(chosen && !levels.includes(chosen) ? [chosen] : []).concat(levels)
-          .map((level) => h("option", { value: level, selected: level === chosen }, level)));
-      showLevels([], tutor.pensamiento);
-      const showKey = async () => {
-        clave.hidden = agente.value !== "api";
-        if (clave.hidden) return void clave.replaceChildren();
-        const data = await request("api/proveedores").catch(() => null);
-        const mistral = data?.proveedores?.find((entry) => entry.id === "mistral");
-        clave.textContent = mistral ? mistral.aviso : "";
-      };
-      let modelsFor = 0;
-      const fillModels = async () => {
-        const ask = ++modelsFor;
-        const chosen = modelo.value || (agente.value === tutor.agente ? tutor.modelo : "");
-        showModels([], chosen);
-        void showKey();
-        const answer = await request(`api/tutor/modelos?agente=${agente.value}&modelo=${encodeURIComponent(chosen)}`).catch(() => ({ modelos: [] }));
-        // A slower answer for a provider the learner already left is dropped.
-        if (ask !== modelsFor) return;
-        showModels(answer.modelos ?? [], modelo.value || chosen);
-        showLevels(answer.pensamientos ?? [], agente.value === tutor.agente ? tutor.pensamiento : "");
-      };
-      agente.addEventListener("change", () => { modelo.value = ""; fillModels(); });
-      // The effort follows the model, so asking for a new one asks for its own levels.
-      modelo.addEventListener("change", () => { void fillModels(); });
-      // Not awaited: `pi --list-models` can take seconds and must not hold the page back.
-      fillModels();
-      const levelRow = h("div", { class: "preference-row" },
-        h("div", { class: "preference-description" },
-          h("p", { class: "muted" }, "Cuánto razona antes de responder. Cada modelo tiene sus propios niveles.")),
-        h("div", { class: "preference-levels" }, pensamiento));
-      const tutorField = h("fieldset", { class: "tutor-choice" },
-        h("legend", {}, "Quién te da la tutoría"),
-        h("div", { class: "preference-row" },
-          h("div", { class: "preference-description" },
-            h("p", { class: "muted" }, "El mismo motor comprueba tu trabajo con cualquiera de los tres."),
-            clave),
-          h("div", { class: "preference-levels" }, agente)),
-        modelRow, levelRow);
+      aspectsSection.append(h("div", { class: "preference-list" }, data.aspectos.map(field)));
+
+      // ---------- the providers: one empty when no key is in the environment ----------
+      const providersSection = h("section", { class: "preferences-group preferences-providers", "aria-labelledby": "preferences-providers" },
+        h("div", { class: "preferences-group-head" },
+          h("h2", { id: "preferences-providers" }, "Proveedores"),
+          h("p", { class: "preferences-note" }, "Solo se dice si la clave está; nunca la clave")));
+      if (!entorno) providersSection.append(h("p", { class: "empty preferences-empty" }, "No se pudo leer el entorno del estudio."));
+      else if (!entorno.some((entry) => entry.presente)) {
+        providersSection.append(
+          h("p", { class: "empty preferences-empty" }, "No hay ninguna clave de proveedor en el entorno del estudio."),
+          h("p", { class: "preferences-variables" }, `El estudio lee ${entorno.map((entry) => entry.variable).join(", ")}.`));
+      } else {
+        for (const entry of entorno.filter((each) => each.presente)) {
+          const state = entry.forma === "ajena" ? ["error", "Clave ajena"]
+            : !entry.implementado ? ["queued", "Detectada, sin usar"]
+              : entry.forma === "propia" ? ["done", "Clave presente"] : ["turn", "Se usará igual"];
+          providersSection.append(h("div", { class: "preference-row preferences-provider" },
+            h("div", { class: "preference-description" },
+              h("p", { class: "preferences-provider-name" }, `${entry.nombre} · ${entry.variable}`),
+              h("p", { class: "preference-hint" }, entry.aviso)),
+            h("div", { class: "preference-levels" }, h("span", { class: "tag", "data-state": state[0] }, state[1]))));
+        }
+      }
+
+      // ---------- one primary action for the page, and the state of the save beside it ----------
       const save = h("button", { class: "btn primary", type: "submit" }, "Guardar preferencias");
-      const form = h("form", { class: "preferences-form", onsubmit: async (event) => {
-        event.preventDefault();
+      const actions = h("div", { class: "preferences-actions" }, status, save);
+      const saveAll = async () => {
+        clearError();
+        saving = true;
         save.disabled = true;
-        status.textContent = "Guardando…";
+        refreshStatus();
+        let at = "tutor";
+        let tutorSaved = false;
         try {
-          if (agente.value !== tutor.agente || modelo.value !== tutor.modelo || pensamiento.value !== tutor.pensamiento) {
-            await post("api/tutor", { ...tutor, agente: agente.value, modelo: modelo.value, pensamiento: pensamiento.value });
+          if (agent.value() !== tutor.agente || modelSelect.value !== tutor.modelo || thinking.value() !== tutor.pensamiento) {
+            await post("api/tutor", { ...tutor, agente: agent.value(), modelo: modelSelect.value, pensamiento: thinking.value() });
+            tutorSaved = true;
           }
+          at = "aspectos";
           await post("api/preferences", data);
-          status.textContent = "Preferencias guardadas";
-        } catch (error) { status.textContent = `No se pudo guardar: ${error.message}`; }
-        finally { save.disabled = false; }
-      } }, tutorField, data.aspectos.map(field), save);
+          saving = false;
+          save.disabled = false;
+          base = current();
+          justSaved = true;
+          refreshStatus();
+        } catch (error) {
+          saving = false;
+          save.disabled = false;
+          // The page stays exactly as it was: one sentence, beside the block that failed, and retry.
+          // La frase dice lo que de verdad pasó: si el tutor ya se guardó, no puede afirmar
+          // que nada cambió; dice qué quedó y qué falta.
+          const message = at === "tutor"
+            ? `No se guardó el tutor: ${error.message}. Lo demás sigue como estaba.`
+            : tutorSaved
+              ? `Se guardó el tutor; los niveles no: ${error.message}. Reintenta para guardarlos.`
+              : `No se guardaron los niveles: ${error.message}. Nada cambió.`;
+          showError(at === "tutor" ? tutorSection : aspectsSection, message, saveAll);
+          refreshStatus();
+        }
+      };
+      const form = h("form", { class: "preferences-form", onsubmit: (event) => { event.preventDefault(); void saveAll(); } },
+        tutorSection, aspectsSection, providersSection, actions);
+      // The levels belong to the model, so the page asks for them before it can offer them.
+      showLevels(undefined, tutor.pensamiento);
+      // Not awaited: `pi --list-models` can take seconds and must not hold the page back.
+      void fillModels();
+      base = current();
+      refreshStatus();
       page.append(form);
-    } catch (error) { if (page.isConnected) status.textContent = `No se pudieron cargar las preferencias: ${error.message}`; }
+    } catch (error) { if (page.isConnected) { status.dataset.state = "error"; status.textContent = `No se pudieron cargar las preferencias: ${error.message}`; } }
   }
 
   /** A timestamp as the learner reads it, or "" when the stored one is not a date. */
@@ -1300,7 +1439,7 @@
                   { class: "card reveal", type: "button", style: `--i:${i + 2};--tone:${TONE[s.tone]}`, onclick: () => go(`#/tema/${t.id}`) },
                   topicTag(t, s.tone),
                   h("h3", {}, t.title),
-                  h("span", { class: "status" }, s.label),
+                  h("span", { class: "tag", "data-state": TONE_STATE[s.tone] ?? "queued" }, s.label),
                   h("div", { class: "foot" }, progress(t)),
                 ),
                 btn("Panorama del tema", () => openPanorama(t.id, "#/"), "btn small ghost", "map"),
@@ -1469,7 +1608,7 @@
     stage.replaceChildren(
       h(
         "div",
-        { class: "page" },
+        { class: "page topic-page" },
         h(
           "section",
           { class: "topic-head" },
@@ -2584,6 +2723,9 @@
       { class: "reader-bar" },
       h("button", { class: "icon-btn reader-back", type: "button", "aria-label": "Volver", title: "Volver", onclick: () => go(quick || audio ? "#/" : `#/tema/${topicId}`) }, icon("back")),
       h("div", { class: "title" }, h("small", {}, kicker), title),
+      // El interruptor vive en la barra del shell, no en esta: aquí la fila es la vuelta,
+      // el título entero, el modo de lectura, Preguntar y el desplegable. La hoja se abre
+      // desde «Preguntar» o desde la píldora del shell.
       modeSwitch,
       barBtn(askAction.label, askAction.run, "btn small reader-ask", askAction.icon),
       moreButton,
@@ -3324,7 +3466,7 @@
   const stateLine = h("span", { class: "state" }, "Conectando…");
   const pillWhat = h("span", { class: "what" }, "Conversación");
   const pillBadge = h("span", { class: "badge", hidden: true });
-  const pill = h("button", { class: "tutor-pill", type: "button", "aria-controls": "drawer", "aria-expanded": "false", "aria-pressed": "false", onclick: () => (document.body.classList.contains("drawer-open") ? closeDrawer() : openDrawer()) }, h("span", { class: "dot" }), pillWhat, pillBadge);
+  const pill = h("button", { class: "tutor-pill", type: "button", "aria-controls": "drawer", "aria-expanded": "false", "aria-pressed": "false", onclick: () => openDrawer() }, h("span", { class: "dot" }), pillWhat, pillBadge);
   const menu = h(
     "div",
     { class: "menu", role: "menu", id: "tutor-mas-opciones" },
@@ -3415,14 +3557,44 @@
     if (!document.body.classList.contains("drawer-open")) tutor.unread++;
     updatePill();
   };
-  function openDrawer(prefill) {
-    // The two panels share the right edge: the tutor never opens on top of Tareas.
-    // Beside the part they are two columns, so Tareas keeps its own room and stays open.
-    const fromTasks = document.body.classList.contains("tasks-open");
-    if (!readerColumns()) closeTasks();
+  // ---------- la hoja única (dirección 01) ----------
+  // The conversation and the tasks panel are two bodies of one sheet, and the switch in the
+  // bar owns which one shows: opening the sheet shows a body, the other body is a mode,
+  // Escape closes the sheet and a resize keeps it. Nothing closes one panel because the other
+  // opens — there is only one panel, so its state is which body it is showing.
+  let sheetBody = null;
+  function openSheet(body) {
+    const fromTasks = sheetBody === "tasks";
+    sheetBody = body;
     showChrome();
-    document.body.classList.add("drawer-open");
-    pill.setAttribute("aria-expanded", "true");
+    document.body.classList.toggle("drawer-open", body === "tutor");
+    document.body.classList.toggle("tasks-open", body === "tasks");
+    pill.setAttribute("aria-expanded", String(body === "tutor"));
+    pill.setAttribute("aria-pressed", String(body === "tutor"));
+    tasksPill.setAttribute("aria-expanded", String(body === "tasks"));
+    tasksPill.setAttribute("aria-pressed", String(body === "tasks"));
+    return { fromTasks };
+  }
+  /** Closing the sheet gives the focus back to the switch that was showing that body. */
+  function closeSheet() {
+    const body = sheetBody;
+    if (body === null) return;
+    // El foco puede estar en el splitter, que es el borde de la hoja y no de un cuerpo:
+    // el alcance es la hoja entera, o cerrar con el teclado dejaría el foco en un nodo oculto.
+    const host = document.getElementById("panel") ?? (body === "tasks" ? tasksPanel : drawer);
+    const hadFocus = host.contains(document.activeElement);
+    sheetBody = null;
+    document.body.classList.remove("drawer-open", "tasks-open");
+    pill.setAttribute("aria-expanded", "false");
+    pill.setAttribute("aria-pressed", "false");
+    tasksPill.setAttribute("aria-expanded", "false");
+    tasksPill.setAttribute("aria-pressed", "false");
+    if (hadFocus) (body === "tasks" ? tasksPill : pill).focus();
+  }
+  function openDrawer(prefill) {
+    // Switching from the tasks body carries the focus into the conversation, so the switch
+    // reads as one control that changed mode instead of two that traded places.
+    const { fromTasks } = openSheet("tutor");
     tutor.unread = 0;
     updatePill();
     if (typeof prefill === "string") {
@@ -3433,13 +3605,7 @@
     } else if (fromTasks) composerText.focus();
     thread.scrollTop = thread.scrollHeight;
   }
-  function closeDrawer() {
-    const hadFocus = document.getElementById("drawer")?.contains(document.activeElement);
-    document.body.classList.remove("drawer-open");
-    pill.setAttribute("aria-expanded", "false");
-    pill.setAttribute("aria-pressed", "false");
-    if (hadFocus) pill.focus();
-  }
+  function closeDrawer() { closeSheet(); }
   /**
    * A writing request travels with what the learner already said and chose: the server
    * keeps that context, so the prompt carries it instead of the prompt builder guessing it.
@@ -3915,20 +4081,22 @@
   }
   const tasksBadge = h("span", { class: "badge", hidden: true });
   const tasksWhat = h("span", { class: "what" }, "Tareas");
-  const tasksPill = h("button", { class: "tasks-pill", type: "button", "aria-controls": "tasks-panel", "aria-expanded": "false", "aria-pressed": "false", onclick: () => (document.body.classList.contains("tasks-open") ? closeTasks() : openTasks()) },
+  const tasksPill = h("button", { class: "tasks-pill", type: "button", "aria-controls": "tasks-panel", "aria-expanded": "false", "aria-pressed": "false", onclick: () => openTasks() },
     h("span", { class: "dot" }), tasksWhat, tasksBadge);
+  // Las dos cuerpo de la hoja tienen su interruptor en un solo control de la familia de
+  // elección: el cuerpo abierto es el segmento en tinta.
+  const panelSwitch = h("div", { class: "seg", role: "group", "aria-label": "Panel del estudio" }, pill, tasksPill);
+  const tasksState = h("span", { class: "state" }, "Sin tareas");
   const tasksPanel = h(
-    "aside",
+    "section",
     { class: "tasks-panel", id: "tasks-panel", "aria-label": "Tareas de fondo" },
     h("div", { class: "tasks-head" },
-      h("h2", {}, "Tareas"),
-      h("p", { class: "muted" }, "Cada tema trabaja en su propia conversación."),
-      h("button", { class: "icon-btn", type: "button", "aria-label": "Cerrar las tareas", onclick: closeTasks }, icon("x"))),
+      h("h2", {}, "Tareas", tasksState),
+      h("button", { class: "icon-btn", type: "button", "aria-label": "Cerrar las tareas", onclick: () => closeTasks() }, icon("x"))),
+    h("p", { class: "tasks-note muted" }, "Cada tema trabaja en su propia conversación."),
     tasksList,
     tasksLive,
   );
-  // Its own scrim, not the tutor's: existing pages ask for `.scrim` and expect one.
-  const tasksScrim = h("div", { class: "tasks-scrim", "aria-hidden": "true", onclick: closeTasks });
 
   // ---------- the one labelled overflow ----------
   // Three shell controls leave the bar together: the theme, Configuración and Tutorial.
@@ -3982,19 +4150,12 @@
   });
 
   function openTasks() {
-    if (!readerColumns()) closeDrawer();
-    document.body.classList.add("tasks-open");
-    tasksPill.setAttribute("aria-expanded", "true");
-    tasksPill.setAttribute("aria-pressed", "true");
-    pill.setAttribute("aria-pressed", "false");
+    // The switch owns the sheet: showing Tareas turns the conversation into the other mode.
+    openSheet("tasks");
     tasksPanel.querySelector(".icon-btn")?.focus();
   }
   function closeTasks() {
-    const hadFocus = tasksPanel.contains(document.activeElement);
-    document.body.classList.remove("tasks-open");
-    tasksPill.setAttribute("aria-expanded", "false");
-    tasksPill.setAttribute("aria-pressed", "false");
-    if (hadFocus) tasksPill.focus();
+    if (sheetBody === "tasks") closeSheet();
   }
   const taskTitle = (topic) => library.topics.find((t) => t.id === topic)?.title || topic;
   function paintTaskTitles() {
@@ -4015,6 +4176,9 @@
     tasksPill.setAttribute("aria-label", asking ? "Tareas: te pregunta algo" : `Tareas: ${active} trabajando`);
     tasksBadge.hidden = active === 0;
     tasksBadge.textContent = String(active);
+    // El estado del cuerpo de tareas en su cabecera: el mismo sitio y la misma forma que la
+    // conversación usa para decir lo suyo.
+    tasksState.textContent = asking ? "te pregunta algo" : active ? `${active} en marcha` : "Ninguna abierta";
   }
   // The note a task's own tool wrote is the way to what it produced, and the row itself is the
   // way there: the panel gets out of the way and the note opens. The task view has no destination
@@ -4032,7 +4196,7 @@
           class: "task-lead task-open",
           type: "button",
           "aria-label": `${record.openLabel}: ${record.title.textContent}`,
-          onclick: () => { closeTasks(); closeDrawer(); go(route); },
+          onclick: () => { closeSheet(); go(route); },
         }, record.glyph, record.num, record.title)
       : null;
     record.lead.replaceChildren(...(record.open ? [record.open] : [record.glyph, record.num, record.title]));
@@ -4302,7 +4466,7 @@
     class: "drawer-splitter",
     role: "separator",
     "aria-orientation": "vertical",
-    "aria-label": "Ancho del tutor",
+    "aria-label": "Ancho del panel",
     tabindex: "0",
     "aria-valuemin": String(WIDTH.min),
     "aria-valuemax": String(panelMax()),
@@ -4415,10 +4579,11 @@
     h("summary", { class: "more-summary" }, "Más opciones"),
     h("div", { class: "more-body" }, ...rareGroups));
 
+  // el cuerpo de la conversación: la cabecera, los turnos, las opciones raras y el compositor.
+  // El borde que se arrastra no es suyo: es el de la hoja, y por eso vive en `.panel`.
   const drawer = h(
-    "aside",
+    "section",
     { class: "drawer", id: "drawer", "aria-label": "Tutor" },
-    splitter,
     h("div", { class: "drawer-head" }, h("h2", {}, "Tutor", stateLine), noteBtn, focusBtn, closeBtn),
     thread,
     moreShell,
@@ -4468,6 +4633,8 @@
     if (view !== "leer" && view !== "rapido" && view !== "editar" && view !== "resultados" && view !== "preferencias" && view !== "sugerencias") render();
     void loadRunners();
   }
+  // The one bar's actions: the switch that opens the sheet, then the one labelled overflow.
+  const topActions = h("div", { class: "top-actions" }, panelSwitch, contextTrigger, contextMenu);
   root.replaceChildren(
     h(
       "header",
@@ -4476,16 +4643,15 @@
       h("a", { class: "brand", href: "#/" }, h("b", {}, "Estudio"), h("span", {}, "Learnings")),
       crumbs,
       headerPrimary,
-      h("div", { class: "top-actions" }, pill, tasksPill, contextTrigger, contextMenu),
+      topActions,
     ),
     offlineBanner,
-    // The two panels live in the app: on the reader they are its side columns, and
-    // everywhere else they are fixed sheets that the app's flow never sees.
-    h("div", { class: "app" }, tasksPanel, stage, drawer),
-    // Where the tutor lies over the page (a tablet or a phone), the page behind it
-    // dims and a tap on it closes the tutor, instead of a page cut mid-word.
-    h("div", { class: "scrim", "aria-hidden": "true", onclick: () => closeDrawer() }),
-    tasksScrim,
+    // La hoja única vive en el app: en el lector es su columna y en el resto de las
+    // rutas es la misma hoja sobre la página. El interruptor de la barra decide el cuerpo.
+    h("div", { class: "app" }, stage, h("aside", { class: "panel", id: "panel", "aria-label": "Panel del estudio" }, splitter, drawer, tasksPanel)),
+    // Donde la hoja se superpone (una tabla o un teléfono), la página de atrás se
+    // oscurece y un toque en ella cierra la hoja, en vez de cortar la página a mitad de palabra.
+    h("div", { class: "scrim", "aria-hidden": "true", onclick: () => closeSheet() }),
   );
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
@@ -4502,19 +4668,16 @@
       innermost.querySelector(":scope > summary")?.focus();
       return;
     }
-    // Escape leaves the tasks first, then the tutor, like their close buttons; a dialog on top owns the key.
+    // Escape closes the same sheet its close button closes: one sheet, one key; a dialog on
+    // top owns the key.
     if (document.querySelector(".modal-backdrop")) return;
-    if (document.body.classList.contains("tasks-open")) { closeTasks(); return; }
-    closeDrawer();
+    closeSheet();
   });
   applyWidth();
   setListOpen(listOpen);
   setFullWindow(fullWindow);
-  addEventListener("resize", () => {
-    applyWidth();
-    // Narrower than the reader's columns, the two open panels would land on the same edge.
-    if (!readerColumns() && document.body.classList.contains("drawer-open") && document.body.classList.contains("tasks-open")) closeTasks();
-  });
+  // The sheet keeps its body across sizes: only its width follows the window.
+  addEventListener("resize", () => applyWidth());
   window.addEventListener("hashchange", render);
   updatePill();
   // Keeps the studio and its saved parts readable with no connection (studio/ui/sw.js).
