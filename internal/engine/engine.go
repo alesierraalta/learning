@@ -482,7 +482,6 @@ func runStatus(ws string, r *rules.Rules) (Report, int) {
 		return blocked([]Check{failCheck("state-initialized", err.Error())},
 			r.StageOrder[0], r.StageOrder[0], "", ExitFailedCheck)
 	}
-	fStage, fPart, complete := frontier(r, st, ws)
 	scope := stateScope(st)
 	// Every status report carries the scope and any declared exam, including a
 	// blocked one: the learner-facing tools read them from engine state.
@@ -503,6 +502,15 @@ func runStatus(ws string, r *rules.Rules) (Report, int) {
 	} else {
 		checks = append(checks, passCheck("rules-current", "rules unchanged since init ("+shortHash(r.Hash)+")"))
 	}
+	// A part the strict sequence refuses is reported before the frontier is even
+	// computed: status must never claim "accepted" while a planned part has left
+	// the sequence, and computing the frontier could already read a part path
+	// resolved from a non-canonical plan (#506).
+	if refusals := strictPlanRefusals(r, st, ws); len(refusals) > 0 {
+		checks = append(checks, refusals...)
+		return report(blocked(checks, "", "", "", ExitFailedCheck))
+	}
+	fStage, fPart, complete := frontier(r, st, ws)
 
 	stale := scanStale(r, st, ws)
 	if len(stale) > 0 {
@@ -637,6 +645,21 @@ func runStage(opts Options, ws string, r *rules.Rules) (Report, int) {
 			return blocked([]Check{failCheck("state-initialized", err.Error())},
 				r.StageOrder[0], r.StageOrder[0], "", ExitFailedCheck)
 		}
+	}
+
+	// A plan the strict flow cannot read as canonical is refused before any
+	// stage resolves a part path: partRel picks the first textual match of a part
+	// id, so a repeated or unsafe entry must never reach evalStage. The refusal is
+	// loud, with a check that names the part and why, because a part that drops
+	// out of the sequence without one lets the run report "accepted" while it
+	// vanished (#506). Stages that validate the plan themselves report it under
+	// their own check.
+	if refusals := strictPlanRefusals(r, st, ws); len(refusals) > 0 {
+		checks := []Check{
+			passCheck("state-initialized", fmt.Sprintf("engine state present (run %s)", st.RunID)),
+			passCheck("rules-current", "rules unchanged since init ("+shortHash(r.Hash)+")"),
+		}
+		return blocked(append(checks, refusals...), opts.Stage, opts.Stage, "", ExitFailedCheck)
 	}
 
 	fStage, fPart, complete := frontier(r, st, ws)

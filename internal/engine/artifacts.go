@@ -24,7 +24,10 @@ func absPath(ws, rel string) string { return filepath.Join(ws, filepath.FromSlas
 // deterministic mapping from the plan, not a parallel tree.
 func substPart(rel, part string) string { return strings.ReplaceAll(rel, "{part}", part) }
 
-// partRel resolves a part-scoped template against the current plan.
+// partRel resolves a part-scoped template against the current plan. It is a
+// faithful mapping, not a gate: the caller that admits a part is the one that
+// proves its id and slug are single path segments (loadStrictPlan does it for the
+// parts a plan edited after planning adds, #506).
 func partRel(plan *planDoc, template, part string) (string, error) {
 	if plan == nil {
 		return "", fmt.Errorf("plan unavailable for part path")
