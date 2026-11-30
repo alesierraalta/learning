@@ -44,8 +44,8 @@
      el marco en el papel. La jerarquía la hacen estos tres nombres y un píxel de
      --line, nunca una tarjeta. El lector ya los usaba para sus columnas; ahora el
      inicio, el tema y las materias leen los mismos. El tema oscuro los reordena abajo. */
-  --plane-page: var(--soft);
-  --plane-rail: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  --plane-page: var(--soft2);
+  --plane-rail: var(--soft);
   --plane-frame: var(--paper);
   /* The light paper is named, not left to the browser: native selects, scrollbars
      and the caret follow the theme the studio actually drew. The night block
@@ -1207,8 +1207,8 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
   /* Los tres planos en la noche: el papel es ya la superficie más clara, así que la
      página baja un paso y el riel queda en medio — un plano en voz baja, no una
      tarjeta. Los mismos valores que las columnas del lector. */
-  --plane-page: color-mix(in srgb, var(--paper) 70%, #000);
-  --plane-rail: color-mix(in srgb, var(--paper) 85%, #000);
+  --plane-page: var(--soft2);
+  --plane-rail: var(--soft);
   --plane-frame: var(--paper);
   color-scheme: dark;
 }
@@ -1565,15 +1565,15 @@ body.reader-columns {
   /* la página, hundida: el gris de apoyo del sistema, un paso bajo el papel */
   --plane-page: var(--soft);
   /* los rieles, en voz baja: papel con un 4% de tinta, separados por --line */
-  --plane-rail: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  --plane-rail: var(--soft);
   /* el marco y la parte, en el papel */
   --plane-frame: var(--paper);
 }
 :root:is([data-theme="dark"], [data-theme="black"]) body.reader-columns {
   /* en oscuro el papel es ya la superficie más clara de las tres: la página baja
      un paso y el riel queda en medio, un plano en voz baja y no una tarjeta */
-  --plane-page: color-mix(in srgb, var(--paper) 70%, #000);
-  --plane-rail: color-mix(in srgb, var(--paper) 85%, #000);
+  --plane-page: var(--soft2);
+  --plane-rail: var(--soft);
   --plane-frame: var(--paper);
 }
 
