@@ -24,13 +24,15 @@ if log:
     with open(log, "a", encoding="utf-8") as handle:
         handle.write("launch\\n")
 jobs = json.load(open(sys.argv[-1], encoding="utf-8"))
-for job in jobs:
+for index, job in enumerate(jobs, 1):
+    if os.environ.get("CHATTERBOX_FAIL_AFTER") == str(index):
+        sys.exit(1)
     with wave.open(job["wav"], "wb") as out:
         out.setnchannels(1)
         out.setsampwidth(2)
         out.setframerate(24000)
         out.writeframes(b"\\x00\\x00" * 48000)
-    print(f'[{job["key"]}] spoke {job["voice"]}', flush=True)
+    print(f'[{index}/{len(jobs)}] spoke {job["key"]} {job["voice"]} {job["wav"]}', flush=True)
 `;
 
 /** A silent two-second wav, standing in for the reference clip of a cloned voice. */
@@ -172,8 +174,8 @@ test("T5 every turn is spoken by one process, not one process per turn", () => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(log, "utf8").trim().split("\n").length, 1, "the model is loaded once for the whole spec");
   // The worker's own per-turn progress reaches the person watching the run.
-  assert.match(result.stdout, new RegExp(`spoke ${IDS.A}`));
-  assert.match(result.stdout, new RegExp(`spoke ${IDS.B}`));
+  assert.match(result.stdout, new RegExp(`spoke \\S+ ${IDS.A}`));
+  assert.match(result.stdout, new RegExp(`spoke \\S+ ${IDS.B}`));
 });
 
 test("T5 estimated boundaries rise to the measured end of each turn", () => {
@@ -273,4 +275,17 @@ test("T5 the engine id is accepted where a learner's name is", () => {
   // The same id either way, so the same turn keys: an id never buys a second take.
   assert.ok(result.stdout.includes(`  ${turnKey("chatterbox:mujer", specOf().chapters[0].segments[0].text)} chatterbox:mujer`), result.stdout);
   assert.equal(existsSync(out), false);
+});
+
+test("T5 a worker that dies mid-run keeps the takes it already spoke", () => {
+  const spec = specOf();
+  const path = writeSpec("resume.json", spec);
+  const out = join(dir, "resume-cache");
+  const result = spawnSync(
+    "python3",
+    [CHATTERBOX, "--spec", path, "--out", out, "--references", references("resume-refs"), "--python", stub],
+    { encoding: "utf8", cwd: ROOT, env: { ...process.env, CHATTERBOX_FAIL_AFTER: "2" } },
+  );
+  assert.equal(result.status, 1, "a mid-run failure is an error, never a silent success");
+  assert.deepEqual(readdirSync(out).filter((name) => name.endsWith(".json")).length, 1, "the take spoken before the failure stays cached, so the next run resumes");
 });

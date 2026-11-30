@@ -39,7 +39,7 @@ cápsula ya no puede caer en el roster por defecto sin avisar.
 ## Log
 
 - **L1** (2026-11-29, pedido original, verbatim): «las voces que genera
-  https://10.154.59.151:8445/7617e390bc7f348c77f2676b713539a48fa6f44cc79cf096987d37015649e8dc/#/audio/admin-proyectos
+  https://<vps-interno>:8445/<id-redactado>/#/audio/admin-proyectos
   no son las mostradas en los ejemplos».
 - **L2** (2026-11-29, verbatim): «cuando investigues, me vas a poner sobre la
   mesa todo lo que habria que hacer, arma el plan».

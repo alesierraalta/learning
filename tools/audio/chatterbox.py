@@ -54,9 +54,9 @@ model = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
 for index, job in enumerate(jobs, 1):
     wav = model.generate(job["text"], language_id=job["language"], audio_prompt_path=job["reference"])
     torchaudio.save(job["wav"], wav, model.sr)
-    print(f'[{index}/{len(jobs)}] spoke {job["key"]} {job["voice"]}', flush=True)
+    print(f'[{index}/{len(jobs)}] spoke {job["key"]} {job["voice"]} {job["wav"]}', flush=True)
 """
-PROGRESS = re.compile(r"^\[\d+/\d+\] spoke \S+ \S+$")
+PROGRESS = re.compile(r"\[[^\]]*\] spoke (\S+) (\S+) (\S+)$")
 
 
 def declared_voices(spec: dict) -> set:
@@ -95,8 +95,13 @@ def is_cached(out: str, key: str, voice: str, text: str) -> bool:
     return written.get("text") == text and written.get("voice") == voice
 
 
-def speak(python: str, jobs: list, work: str) -> None:
-    """Load the model once and speak every job, relaying the worker's progress."""
+def speak(python: str, jobs: list, work: str, on_turn) -> None:
+    """Load the model once, speak every job, and keep each take as it arrives.
+
+    Storing inside the loop is the resume contract: a worker that dies on the
+    fifth turn leaves the earlier takes in the cache, so the next run speaks
+    only what is missing instead of all of it again.
+    """
     script = os.path.join(work, "jobs.json")
     with open(script, "w", encoding="utf-8") as handle:
         json.dump(jobs, handle, ensure_ascii=False)
@@ -108,8 +113,11 @@ def speak(python: str, jobs: list, work: str) -> None:
             for line in stream:
                 sys.stdout.write(line)
                 sys.stdout.flush()
-                if PROGRESS.match(line.strip()):
-                    spoke += 1
+                match = PROGRESS.search(line.strip())
+                if not match:
+                    continue
+                on_turn(*match.groups())
+                spoke += 1
     finally:
         if stream is not None:
             stream.close()
@@ -200,14 +208,17 @@ def main() -> int:
             # clip must not cost minutes of loading first.
             for key, voice, text in pending:
                 jobs.append({"key": key, "voice": voice, "text": text, "language": LANGUAGE, "reference": reference_for(args.references, voice)})
+            text_by_key = {job["key"]: job["text"] for job in jobs}
+
+            def keep(key: str, voice: str, wav: str) -> None:
+                store(key, voice, text_by_key[key], wav, args.out)
+                counts["new"] += 1
+                print(f"[{counts['new']}/{len(jobs)}] wrote {key} {voice}", flush=True)
+
             with tempfile.TemporaryDirectory(prefix="chatterbox-") as work:
                 for job in jobs:
                     job["wav"] = os.path.join(work, f"{job['key']}.wav")
-                speak(args.python, jobs, work)
-                for index, job in enumerate(jobs, 1):
-                    store(job["key"], job["voice"], job["text"], job["wav"], args.out)
-                    counts["new"] += 1
-                    print(f"[{index}/{len(jobs)}] wrote {job['key']} {job['voice']}", flush=True)
+                speak(args.python, jobs, work, keep)
         except Exception as error:  # stop at the first failure and keep the cache
             print(f"failed: {error}", file=sys.stderr)
             print(f"{counts['new']} new, {counts['kept']} kept before the failure", file=sys.stderr)
